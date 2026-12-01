@@ -16,6 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Confiar en encabezados HTTPS y cliente real detrás de Railway / Render / Nginx
+        $middleware->trustProxies(at: '*');
         $middleware->append(SecurityHeadersMiddleware::class);
 
         $middleware->alias([
