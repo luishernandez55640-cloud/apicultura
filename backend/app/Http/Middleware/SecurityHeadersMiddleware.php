@@ -19,14 +19,19 @@ class SecurityHeadersMiddleware
         $response->headers->set('Cross-Origin-Resource-Policy', 'same-site');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->headers->set('Permissions-Policy', 'geolocation=(self), camera=(), microphone=()');
-        $response->headers->set(
-            'Content-Security-Policy',
-            "default-src 'self'; frame-ancestors 'none'; base-uri 'self';"
-        );
-
         if ($request->is('api/*')) {
+            $response->headers->set(
+                'Content-Security-Policy',
+                "default-src 'self'; frame-ancestors 'none'; base-uri 'self';"
+            );
             $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
             $response->headers->set('Pragma', 'no-cache');
+        } else {
+            // Política segura compatible con Angular 22, Bootstrap 5, SweetAlert2, Chart.js y mapas Leaflet (OSM)
+            $response->headers->set(
+                'Content-Security-Policy',
+                "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://*.tile.openstreetmap.org; frame-ancestors 'none'; base-uri 'self';"
+            );
         }
 
         if ($request->isSecure()) {

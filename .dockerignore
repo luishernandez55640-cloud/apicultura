@@ -1,0 +1,27 @@
+.git
+.gitignore
+*.md
+render.yaml
+
+# Node / Angular
+node_modules
+frontend/node_modules
+frontend/dist
+frontend/.angular
+
+# Laravel / PHP
+backend/vendor
+backend/node_modules
+backend/.env
+backend/.env.*
+backend/storage/logs/*
+backend/storage/framework/cache/data/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/database/*.sqlite
+backend/database/*.sqlite-journal
+backend/.phpunit.cache
+backend/.phpunit.result.cache
+
+# Dumps SQL locales
+database/*.sql
