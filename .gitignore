@@ -1,0 +1,35 @@
+# Entornos y secretos (NUNCA subir a GitHub ni repositorios públicos)
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+*.key
+*.pem
+
+# Dependencias y artefactos compilados
+/node_modules
+backend/vendor/
+backend/node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+
+# Logs, caché y bases de datos locales con datos reales
+*.log
+backend/storage/logs/*.log
+backend/storage/framework/cache/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/database/*.sqlite
+backend/database/*.sqlite-journal
+database/*.sql
+
+# Herramientas e IDEs
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.phpunit.result.cache
+backend/.phpunit.cache/

@@ -1,0 +1,99 @@
+<div class="page-header">
+  <div>
+    <h3><i class="bi bi-cup-straw text-warning me-2"></i>Alimentación Suplementaria</h3>
+    <p>Control de jarabe estimulante y torta proteica por apiario o colmena específica.</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-12 col-lg-4">
+    <div class="card">
+      <div class="card-header-formal">{{ editingId() ? 'Editar Alimentación' : 'Registrar Alimentación' }}</div>
+      <div class="p-3">
+        <form [formGroup]="form" (ngSubmit)="guardar()">
+          <div class="mb-2">
+            <label class="form-label fw-semibold">Apiario *</label>
+            <select class="form-select" formControlName="id_apiario" (change)="onApiarioChange()">
+              <option [ngValue]="null">Seleccione apiario...</option>
+              @for (a of apiarios(); track a.id) { <option [ngValue]="a.id">{{ a.nombre }}</option> }
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label fw-semibold">Colmena del apiario (opcional)</label>
+            <select class="form-select" formControlName="id_colmena">
+              <option [ngValue]="null">Todo el apiario</option>
+              @for (c of colmenasFiltradas(); track c.id) { <option [ngValue]="c.id">{{ c.numero_colmena }}</option> }
+            </select>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label fw-semibold">Fecha *</label>
+              <input type="date" class="form-control" formControlName="fecha" />
+              @if (form.get('fecha')?.hasError('fechaFutura')) {
+                <small class="text-danger">No puede ser futura.</small>
+              }
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold">Tipo *</label>
+              <select class="form-select" formControlName="tipo">
+                <option value="Jarabe">Jarabe</option>
+                <option value="Torta proteica">Torta proteica</option>
+              </select>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Cantidad ({{ form.get('tipo')?.value === 'Jarabe' ? 'Litros' : 'Kg' }}) *</label>
+            <input type="number" class="form-control" formControlName="cantidad" min="0.1" step="0.1" />
+            @if (form.get('cantidad')?.touched && form.get('cantidad')?.invalid) {
+              <small class="text-danger">Debe ser mayor a 0.</small>
+            }
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-warning btn-field flex-grow-1 text-dark" type="submit" [disabled]="form.invalid">
+              <i class="bi bi-save me-1"></i>{{ editingId() ? 'Actualizar' : 'Guardar Alimentación' }}
+            </button>
+            @if (editingId()) {
+              <button class="btn btn-outline-secondary btn-field" type="button" (click)="cancelar()">Cancelar</button>
+            }
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-8">
+    <div class="card">
+      <div class="card-header-formal d-flex justify-content-between align-items-center">
+        <span>Historial de Alimentación (DataTables)</span>
+        <span class="badge bg-dark">{{ items().length }} registros</span>
+      </div>
+      <div class="p-3 table-responsive">
+        <ng-container *appDtReload="items()">
+          <table class="table table-hover align-middle w-100" appDataTable>
+            <thead><tr><th>Fecha</th><th>Apiario / Colmena</th><th>Tipo</th><th>Cantidad</th><th class="text-end">Acción</th></tr></thead>
+            <tbody>
+              @for (al of items(); track al.id) {
+                <tr>
+                  <td>{{ al.fecha }}</td>
+                  <td>{{ al.apiario?.nombre }} @if (al.colmena) { <span class="badge bg-light text-dark border ms-1">{{ al.colmena.numero_colmena }}</span> }</td>
+                  <td><span class="badge bg-warning text-dark">{{ al.tipo }}</span></td>
+                  <td class="fw-semibold">{{ al.cantidad }} {{ al.unidad }}</td>
+                  <td class="text-end text-nowrap">
+                    <button class="btn btn-sm btn-outline-primary me-1" (click)="editar(al)" title="Editar">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+                    @if (auth.hasRole(['Administrador'])) {
+                      <button class="btn btn-sm btn-outline-danger" (click)="eliminar(al)" title="Eliminar">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+</div>

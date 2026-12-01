@@ -1,0 +1,318 @@
+    <div class="page-header">
+      <div>
+        <h3><i class="bi bi-geo-alt-fill text-warning me-2"></i>Apiarios y Colmenas</h3>
+        <p>Ubicación GPS satelital de precisión, control de capacidad máxima y registro de colmenas.</p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <app-excel-import-button modulo="apiarios" (imported)="cargarTodo()" />
+        <button class="btn btn-danger btn-sm" (click)="exportarPdf()">
+          <i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF
+        </button>
+        <button class="btn btn-success btn-sm" (click)="exportarExcel()">
+          <i class="bi bi-file-earmark-excel-fill me-1"></i>Excel
+        </button>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-12 col-md-4">
+        <div class="card kpi-card p-3 h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="text-muted small fw-semibold">Apiarios Activos</div>
+              <div class="fs-3 fw-bold text-dark mt-1">{{ kpis().activos }}</div>
+            </div>
+            <span class="kpi-icon-badge bg-warning-subtle text-warning-emphasis"><i class="bi bi-geo-alt-fill"></i></span>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="card kpi-card p-3 h-100" style="border-left-color: #16a34a;">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="text-muted small fw-semibold">Colmenas Activas</div>
+              <div class="fs-3 fw-bold text-success mt-1">{{ kpis().colmActivas }} <span class="fs-6 text-muted fw-normal">/ {{ kpis().capTotal }}</span></div>
+            </div>
+            <span class="kpi-icon-badge bg-success-subtle text-success"><i class="bi bi-hexagon-fill"></i></span>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="card kpi-card p-3 h-100" style="border-left-color: #2563eb;">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="text-muted small fw-semibold">Ocupación Global</div>
+              <div class="fs-3 fw-bold text-primary mt-1">{{ kpis().ocupacion }}%</div>
+            </div>
+            <span class="kpi-icon-badge bg-primary-subtle text-primary"><i class="bi bi-speedometer2"></i></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <!-- Formularios CRUD -->
+      <div class="col-12 col-xl-5">
+        <div class="card mb-4">
+          <div class="card-header-formal d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-plus-square me-2 text-warning"></i>{{ editingId() ? 'Editar Apiario' : 'Nuevo Apiario' }}</span>
+            @if (editingId()) {
+              <span class="badge bg-info text-dark">Editando #{{ editingId() }}</span>
+            }
+          </div>
+          <div class="p-3">
+            <form [formGroup]="apiarioForm" (ngSubmit)="guardarApiario()">
+              <div class="mb-2">
+                <label class="form-label fw-semibold">Nombre único *</label>
+                <input class="form-control" formControlName="nombre" placeholder="Ej. Apiario El Roble" />
+                @if (apiarioForm.get('nombre')?.hasError('nombreDuplicado')) {
+                  <small class="text-danger">Este nombre ya está registrado.</small>
+                } @else if (apiarioForm.get('nombre')?.touched && apiarioForm.get('nombre')?.invalid) {
+                  <small class="text-danger">Obligatorio (mínimo 3 caracteres).</small>
+                }
+              </div>
+
+              <div class="mb-2">
+                <label class="form-label fw-semibold">Ubicación GPS y Mapa Satelital *</label>
+                <input class="form-control mb-2" formControlName="ubicacion" placeholder="Selecciona en el mapa satelital o activa GPS en vivo..." />
+                <app-map-location-picker
+                  [latitud]="apiarioForm.get('latitud')?.value ?? null"
+                  [longitud]="apiarioForm.get('longitud')?.value ?? null"
+                  (locationSelected)="onLocationPicked($event)"
+                />
+              </div>
+
+              <div class="row g-2 mb-2">
+                <div class="col-6">
+                  <label class="form-label fw-semibold">Capacidad Máx. *</label>
+                  <input type="number" class="form-control" formControlName="capacidad_maxima" min="1" max="10000" />
+                  @if (apiarioForm.get('capacidad_maxima')?.touched && apiarioForm.get('capacidad_maxima')?.invalid) {
+                    <small class="text-danger">Debe ser entero mayor a 0.</small>
+                  }
+                </div>
+                <div class="col-6">
+                  <label class="form-label fw-semibold">Estado</label>
+                  <select class="form-select" formControlName="estado">
+                    <option value="Activo">Activo</option>
+                    <option value="Inactivo">Inactivo</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="mb-2">
+                <label class="form-label fw-semibold">Flora predominante (solo texto) *</label>
+                <input
+                  class="form-control"
+                  formControlName="flora_predominante"
+                  appOnlyLetters
+                  placeholder="Ej. Azahar de naranja, Chaca, Acahual"
+                />
+                @if (apiarioForm.get('flora_predominante')?.touched && apiarioForm.get('flora_predominante')?.invalid) {
+                  <small class="text-danger">Solo se permite texto (sin números).</small>
+                }
+              </div>
+
+              <div class="row g-2 mb-2">
+                <div class="col-6">
+                  <label class="form-label fw-semibold">Acceso en lluvias</label>
+                  <select class="form-select" formControlName="tipo_acceso">
+                    <option value="Camioneta 4x2">Camioneta 4x2</option>
+                    <option value="Solo 4x4 en lluvias">Solo 4x4 en lluvias</option>
+                    <option value="A pie / bestia">A pie / bestia</option>
+                  </select>
+                </div>
+                <div class="col-6">
+                  <label class="form-label fw-semibold">Dist. viviendas en m (opcional)</label>
+                  <input type="number" class="form-control" formControlName="distancia_viviendas_m" min="0" placeholder="Ej. 300" />
+                </div>
+              </div>
+
+              <div class="mb-2">
+                <label class="form-label fw-semibold">Clave UPP / SENASICA (opcional)</label>
+                <input class="form-control" formControlName="codigo_upp" placeholder="Ej. HGO-028-00123" />
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Notas de acceso / referencias (opcional)</label>
+                <textarea class="form-control" rows="2" formControlName="notas" placeholder="Portón verde, brecha de terracería, sombra..."></textarea>
+              </div>
+
+              <div class="d-flex gap-2">
+                <button class="btn btn-warning btn-field flex-grow-1 text-dark" type="submit" [disabled]="apiarioForm.invalid">
+                  <i class="bi bi-save me-1"></i>{{ editingId() ? 'Actualizar Apiario' : 'Guardar Apiario' }}
+                </button>
+                @if (editingId()) {
+                  <button class="btn btn-outline-secondary btn-field" type="button" (click)="cancelarEdicion()">Cancelar</button>
+                }
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header-formal">
+            <i class="bi bi-hexagon me-2 text-success"></i>{{ editingColmenaId() ? 'Editar Colmena' : 'Registrar Colmena (RN-01 / RN-04)' }}
+          </div>
+          <div class="p-3">
+            <form [formGroup]="colmenaForm" (ngSubmit)="guardarColmena()">
+              <div class="row g-2 mb-2">
+                <div class="col-7">
+                  <label class="form-label fw-semibold">Apiario *</label>
+                  <select class="form-select" formControlName="id_apiario">
+                    <option [ngValue]="null">Seleccione...</option>
+                    @for (a of apiarios(); track a.id) {
+                      <option [ngValue]="a.id">{{ a.nombre }} ({{ a.colmenas_activas_count || 0 }}/{{ a.capacidad_maxima }})</option>
+                    }
+                  </select>
+                </div>
+                <div class="col-5">
+                  <label class="form-label fw-semibold">No. Colmena *</label>
+                  <input class="form-control" formControlName="numero_colmena" placeholder="SA-03" />
+                </div>
+              </div>
+              <div class="row g-2 mb-3">
+                <div class="col-6">
+                  <label class="form-label fw-semibold">Genética Reina *</label>
+                  <select class="form-select" formControlName="genetica_reina">
+                    <option value="Italiana">Italiana</option>
+                    <option value="Cárnica">Cárnica</option>
+                    <option value="Buckfast">Buckfast</option>
+                    <option value="Híbrida">Híbrida</option>
+                  </select>
+                </div>
+                <div class="col-6">
+                  <label class="form-label fw-semibold">Año Reina *</label>
+                  <input type="number" class="form-control" formControlName="anio_reina" [max]="currentYear" />
+                </div>
+              </div>
+              <div class="d-flex gap-2">
+                <button class="btn btn-success btn-field flex-grow-1" type="submit" [disabled]="colmenaForm.invalid">
+                  <i class="bi bi-plus-circle me-1"></i>{{ editingColmenaId() ? 'Actualizar' : 'Agregar Colmena' }}
+                </button>
+                @if (editingColmenaId()) {
+                  <button class="btn btn-outline-secondary btn-field" type="button" (click)="cancelarColmena()">Cancelar</button>
+                }
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tablas DataTables con *appDtReload -->
+      <div class="col-12 col-xl-7">
+        <div class="card mb-4">
+          <div class="card-header-formal d-flex justify-content-between align-items-center">
+            <span>Apiarios Registrados (DataTables)</span>
+            <span class="badge bg-dark">{{ apiarios().length }} registros</span>
+          </div>
+          <div class="p-3 table-responsive">
+            <ng-container *appDtReload="apiarios()">
+              <table class="table table-hover align-middle w-100" appDataTable>
+                <thead>
+                  <tr>
+                    <th>Nombre / Ubicación GPS</th>
+                    <th>Flora</th>
+                    <th>Ocupación</th>
+                    <th>Estado</th>
+                    <th class="text-end">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (a of apiarios(); track a.id) {
+                    <tr>
+                      <td>
+                        <div class="fw-semibold">{{ a.nombre }}</div>
+                        <small class="text-muted d-block">{{ a.ubicacion }}</small>
+                        @if (a.latitud && a.longitud) {
+                          <div class="d-flex gap-1 mt-1 flex-wrap">
+                            <a
+                              class="badge bg-success text-white text-decoration-none"
+                              [href]="'https://www.google.com/maps/dir/?api=1&destination=' + a.latitud + ',' + a.longitud"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            ><i class="bi bi-sign-turn-right-fill me-1"></i>Cómo llegar</a>
+                            <a
+                              class="badge bg-info text-dark text-decoration-none"
+                              [href]="'https://www.google.com/maps?q=' + a.latitud + ',' + a.longitud"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            ><i class="bi bi-geo-alt-fill me-1"></i>Ver pin</a>
+                          </div>
+                        }
+                      </td>
+                      <td>{{ a.flora_predominante }}</td>
+                      <td>
+                        <span class="badge" [class.bg-danger]="(a.colmenas_activas_count || 0) >= a.capacidad_maxima" [class.bg-primary]="(a.colmenas_activas_count || 0) < a.capacidad_maxima">
+                          {{ a.colmenas_activas_count || 0 }} / {{ a.capacidad_maxima }}
+                        </span>
+                      </td>
+                      <td>
+                        <span class="badge" [class.bg-success]="a.estado === 'Activo'" [class.bg-secondary]="a.estado !== 'Activo'">
+                          {{ a.estado }}
+                        </span>
+                      </td>
+                      <td class="text-end text-nowrap">
+                        <button class="btn btn-sm btn-outline-primary me-1" (click)="editarApiario(a)" title="Editar y ubicar en mapa">
+                          <i class="bi bi-pencil"></i>
+                        </button>
+                        @if (auth.hasRole(['Administrador'])) {
+                          <button class="btn btn-sm btn-outline-danger" (click)="eliminarApiario(a)" title="Eliminar">
+                            <i class="bi bi-trash"></i>
+                          </button>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </ng-container>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header-formal d-flex justify-content-between align-items-center">
+            <span>Colmenas y Trazabilidad de Reinas (DataTables)</span>
+            <span class="badge bg-dark">{{ colmenas().length }} registros</span>
+          </div>
+          <div class="p-3 table-responsive">
+            <ng-container *appDtReload="colmenas()">
+              <table class="table table-sm table-hover align-middle w-100" appDataTable>
+                <thead>
+                  <tr>
+                    <th>Colmena</th>
+                    <th>Apiario</th>
+                    <th>Reina</th>
+                    <th>Sanidad</th>
+                    <th class="text-end">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (c of colmenas(); track c.id) {
+                    <tr>
+                      <td class="fw-bold">{{ c.numero_colmena }}</td>
+                      <td>{{ c.apiario?.nombre }}</td>
+                      <td>{{ c.genetica_reina }} ({{ c.anio_reina }})</td>
+                      <td>
+                        <span class="badge" [class.bg-danger]="c.alerta_varroa" [class.bg-success]="!c.alerta_varroa">
+                          {{ c.alerta_varroa ? 'Alerta Varroa (>30d)' : c.estado_sanitario }}
+                        </span>
+                      </td>
+                      <td class="text-end text-nowrap">
+                        <button class="btn btn-sm btn-outline-primary me-1" (click)="editarColmena(c)" title="Editar">
+                          <i class="bi bi-pencil"></i>
+                        </button>
+                        @if (auth.hasRole(['Administrador'])) {
+                          <button class="btn btn-sm btn-outline-danger" (click)="eliminarColmena(c)" title="Eliminar">
+                            <i class="bi bi-trash"></i>
+                          </button>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+    </div>

@@ -1,0 +1,228 @@
+<div class="page-header">
+  <div>
+    <h3><i class="bi bi-file-earmark-bar-graph-fill text-warning me-2"></i>Centro de Reportes, Importación Excel y Auditoría</h3>
+    <p>Exportaciones oficiales en PDF (FPDF) y Excel (PhpSpreadsheet), carga masiva desde Excel (.xlsx/.csv) y Bitácora de Auditoría (CPF 211 bis).</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2 align-items-center">
+    <div class="input-group input-group-sm" style="width: auto;">
+      <span class="input-group-text">Desde</span>
+      <input type="date" class="form-control" [(ngModel)]="desde" (change)="cargarLogs()" />
+      <span class="input-group-text">Hasta</span>
+      <input type="date" class="form-control" [(ngModel)]="hasta" (change)="cargarLogs()" />
+    </div>
+    <button class="btn btn-sm btn-outline-secondary" (click)="limpiarFechas()">Limpiar</button>
+  </div>
+</div>
+
+<!-- Tarjeta de Importación Masiva desde Excel -->
+<div class="card mb-4 border-primary border-opacity-25">
+  <div class="card-header-formal d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span><i class="bi bi-file-earmark-spreadsheet-fill text-success me-2"></i>Importación Masiva desde Excel (.xlsx / .csv)</span>
+    <span class="badge bg-primary-subtle text-primary">Validación fila por fila + Auditoría</span>
+  </div>
+  <div class="p-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <label class="form-label fw-semibold mb-0 small">Módulo a importar:</label>
+      <select class="form-select form-select-sm w-auto" [(ngModel)]="moduloImportar">
+        <option value="apiarios">Apiarios (GPS, flora, capacidad)</option>
+        <option value="colmenas">Colmenas (asignadas por nombre de apiario)</option>
+        <option value="catalogo">Catálogo de Insumos e Inventario inicial</option>
+        <option value="clientes">Directorio de Clientes</option>
+        <option value="proveedores">Directorio de Proveedores</option>
+      </select>
+    </div>
+    <app-excel-import-button [modulo]="moduloImportar" (imported)="cargarLogs()" />
+  </div>
+</div>
+
+<!-- Tarjetas de Centro de Reportes (Todos con PDF + Excel) -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-lg-4">
+    <div class="card h-100">
+      <div class="card-header-formal"><i class="bi bi-shield-check text-success me-2"></i>Operación e Inocuidad (PDF y Excel)</div>
+      <div class="p-3 d-flex flex-column gap-2">
+        <div class="d-flex justify-content-between align-items-center border rounded p-2">
+          <span class="small fw-semibold">Bitácora Sanitaria SENASICA</span>
+          <div class="btn-group btn-group-sm">
+            <button class="btn btn-outline-danger" (click)="descargar('pdf/sanidad', 'bitacora_sanidad_senasica.pdf')"><i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF</button>
+            <button class="btn btn-outline-success" (click)="descargar('excel/sanidad', 'bitacora_sanidad_senasica.xlsx')"><i class="bi bi-file-earmark-excel-fill me-1"></i>Excel</button>
+          </div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center border rounded p-2">
+          <span class="small fw-semibold">Apiarios y Capacidad</span>
+          <div class="btn-group btn-group-sm">
+            <button class="btn btn-outline-danger" (click)="descargar('pdf/apiarios', 'reporte_apiarios.pdf')"><i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF</button>
+            <button class="btn btn-outline-success" (click)="descargar('excel/apiarios', 'reporte_apiarios.xlsx')"><i class="bi bi-file-earmark-excel-fill me-1"></i>Excel</button>
+          </div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center border rounded p-2">
+          <span class="small fw-semibold">Cosechas, Lotes y Humedad</span>
+          <div class="btn-group btn-group-sm">
+            <button class="btn btn-outline-danger" (click)="descargar('pdf/cosechas', 'reporte_cosechas.pdf')"><i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF</button>
+            <button class="btn btn-outline-success" (click)="descargar('excel/cosechas', 'reporte_cosechas.xlsx')"><i class="bi bi-file-earmark-excel-fill me-1"></i>Excel</button>
+          </div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center border rounded p-2">
+          <span class="small fw-semibold">Censo e Historial de Reinas</span>
+          <div class="btn-group btn-group-sm">
+            <button class="btn btn-outline-danger" (click)="descargar('pdf/reinas', 'historial_reinas.pdf')"><i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF</button>
+            <button class="btn btn-outline-success" (click)="descargar('excel/reinas', 'historial_reinas.xlsx')"><i class="bi bi-file-earmark-excel-fill me-1"></i>Excel</button>
+          </div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center border rounded p-2">
+          <span class="small fw-semibold">Inventario y Stock Crítico</span>
+          <div class="btn-group btn-group-sm">
+            <button class="btn btn-outline-danger" (click)="descargar('pdf/inventario', 'reporte_inventario.pdf')"><i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF</button>
+            <button class="btn btn-outline-success" (click)="descargar('excel/inventario', 'reporte_inventario.xlsx')"><i class="bi bi-file-earmark-excel-fill me-1"></i>Excel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-4">
+    <div class="card h-100">
+      <div class="card-header-formal"><i class="bi bi-cash-stack text-warning me-2"></i>Financiero y Comercial (PDF y Excel)</div>
+      <div class="p-3 d-flex flex-column gap-2">
+        <div class="d-flex justify-content-between align-items-center border rounded p-2">
+          <span class="small fw-semibold">Estado Financiero y Rentabilidad</span>
+          <div class="btn-group btn-group-sm">
+            <button class="btn btn-outline-danger" (click)="descargar('pdf/financiero', 'estado_financiero.pdf')"><i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF</button>
+            <button class="btn btn-outline-success" (click)="descargar('excel/financiero', 'rentabilidad_apiarios.xlsx')"><i class="bi bi-file-earmark-excel-fill me-1"></i>Excel</button>
+          </div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center border rounded p-2">
+          <span class="small fw-semibold">Cobranza Pendiente</span>
+          <div class="btn-group btn-group-sm">
+            <button class="btn btn-outline-danger" (click)="descargar('pdf/cobranza', 'cobranza_pendiente.pdf')"><i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF</button>
+            <button class="btn btn-outline-success" (click)="descargar('excel/cobranza', 'cobranza_pendiente.xlsx')"><i class="bi bi-file-earmark-excel-fill me-1"></i>Excel</button>
+          </div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center border rounded p-2">
+          <span class="small fw-semibold">Detalle Comercial de Ventas</span>
+          <div class="btn-group btn-group-sm">
+            <button class="btn btn-outline-danger" (click)="descargar('pdf/ventas', 'reporte_ventas.pdf')"><i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF</button>
+            <button class="btn btn-outline-success" (click)="descargar('excel/ventas', 'reporte_ventas.xlsx')"><i class="bi bi-file-earmark-excel-fill me-1"></i>Excel</button>
+          </div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center border rounded p-2">
+          <span class="small fw-semibold">Directorio de Clientes</span>
+          <div class="btn-group btn-group-sm">
+            <button class="btn btn-outline-danger" (click)="descargar('pdf/clientes', 'directorio_clientes.pdf')"><i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF</button>
+            <button class="btn btn-outline-success" (click)="descargar('excel/clientes', 'directorio_clientes.xlsx')"><i class="bi bi-file-earmark-excel-fill me-1"></i>Excel</button>
+          </div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center border rounded p-2">
+          <span class="small fw-semibold">Directorio de Proveedores</span>
+          <div class="btn-group btn-group-sm">
+            <button class="btn btn-outline-danger" (click)="descargar('pdf/proveedores', 'directorio_proveedores.pdf')"><i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF</button>
+            <button class="btn btn-outline-success" (click)="descargar('excel/proveedores', 'directorio_proveedores.xlsx')"><i class="bi bi-file-earmark-excel-fill me-1"></i>Excel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-4">
+    <div class="card h-100">
+      <div class="card-header-formal"><i class="bi bi-journal-lock text-danger me-2"></i>Auditoría y Seguridad (CPF)</div>
+      <div class="p-3 d-flex flex-column justify-content-between gap-2">
+        <div class="row g-2 text-center">
+          <div class="col-6">
+            <div class="p-2 bg-light rounded border">
+              <div class="small text-muted">Eventos</div>
+              <div class="fs-4 fw-bold">{{ resumen().total }}</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-2 bg-light rounded border">
+              <div class="small text-muted">Exportaciones</div>
+              <div class="fs-4 fw-bold text-primary">{{ resumen().exports }}</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-2 bg-light rounded border">
+              <div class="small text-muted">Logins Fallidos</div>
+              <div class="fs-4 fw-bold text-warning">{{ resumen().login_failed }}</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-2 bg-light rounded border">
+              <div class="small text-muted">Accesos 403</div>
+              <div class="fs-4 fw-bold text-danger">{{ resumen().access_denied }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-grid gap-2 mt-2">
+          <button class="btn btn-danger text-start" (click)="descargar('pdf/auditoria', 'bitacora_auditoria.pdf')">
+            <i class="bi bi-file-earmark-pdf-fill me-2"></i>Exportar Bitácora Oficial (PDF)
+          </button>
+          <button class="btn btn-success text-start" (click)="descargar('excel/auditoria', 'bitacora_auditoria.xlsx')">
+            <i class="bi bi-file-earmark-excel-fill me-2"></i>Exportar Bitácora Oficial (Excel)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tabla DataTables de Auditoría -->
+<div class="card">
+  <div class="card-header-formal d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span><i class="bi bi-shield-fill-check text-warning me-2"></i>Bitácora de Auditoría en Tiempo Real (DataTables)</span>
+    <select class="form-select form-select-sm w-auto" [(ngModel)]="filtroAccion" (change)="cargarLogs()">
+      <option value="">Todas las acciones</option>
+      <option value="LOGIN_SUCCESS">LOGIN_SUCCESS</option>
+      <option value="LOGIN_FAILED">LOGIN_FAILED</option>
+      <option value="ACCESS_DENIED">ACCESS_DENIED (403)</option>
+      <option value="CREATE">CREATE</option>
+      <option value="UPDATE">UPDATE</option>
+      <option value="DELETE">DELETE</option>
+      <option value="IMPORT_EXCEL">IMPORT_EXCEL</option>
+      <option value="EXPORT_PDF">EXPORT_PDF</option>
+      <option value="EXPORT_EXCEL">EXPORT_EXCEL</option>
+      <option value="CANCEL_VENTA">CANCEL_VENTA</option>
+      <option value="PASSWORD_RESET_REQUESTED">PASSWORD_RESET_REQUESTED</option>
+      <option value="ARCO_REQUEST">ARCO_REQUEST</option>
+    </select>
+  </div>
+  <div class="p-3 table-responsive">
+    <ng-container *appDtReload="logs()">
+      <table class="table table-sm table-hover align-middle w-100" appDataTable [dtPageLength]="10">
+        <thead>
+          <tr>
+            <th>Fecha / Hora</th>
+            <th>Usuario</th>
+            <th>Rol</th>
+            <th>Acción</th>
+            <th>Recurso</th>
+            <th>IP</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (log of logs(); track log['id']) {
+            <tr>
+              <td class="small text-nowrap">{{ log['created_at'] }}</td>
+              <td class="fw-semibold">{{ getUsuario(log) }}</td>
+              <td><span class="badge bg-light text-dark border">{{ log['rol'] || 'Anónimo' }}</span></td>
+              <td>
+                <span
+                  class="badge"
+                  [class.bg-danger]="log['accion'] === 'ACCESS_DENIED' || log['accion'] === 'LOGIN_FAILED' || log['accion'] === 'DELETE' || log['accion'] === 'CANCEL_VENTA'"
+                  [class.bg-success]="log['accion'] === 'LOGIN_SUCCESS' || log['accion'] === 'CREATE' || log['accion'] === 'IMPORT_EXCEL'"
+                  [class.bg-primary]="log['accion'] === 'EXPORT_PDF' || log['accion'] === 'EXPORT_EXCEL'"
+                  [class.bg-secondary]="log['accion'] !== 'ACCESS_DENIED' && log['accion'] !== 'LOGIN_FAILED' && log['accion'] !== 'DELETE' && log['accion'] !== 'CANCEL_VENTA' && log['accion'] !== 'LOGIN_SUCCESS' && log['accion'] !== 'CREATE' && log['accion'] !== 'IMPORT_EXCEL' && log['accion'] !== 'EXPORT_PDF' && log['accion'] !== 'EXPORT_EXCEL'"
+                >
+                  {{ log['accion'] }}
+                </span>
+              </td>
+              <td class="small">{{ log['recurso'] }} @if (log['recurso_id']) { <code>#{{ log['recurso_id'] }}</code> }</td>
+              <td class="small text-muted">{{ log['ip_address'] }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </ng-container>
+  </div>
+</div>

@@ -1,0 +1,163 @@
+<div class="page-header">
+  <div>
+    <h3><i class="bi bi-award-fill text-warning me-2"></i>Control e Historial de Reinas (RN-04)</h3>
+    <p>Trazabilidad de reinas por colmena, código internacional de color por año, origen/criadero y recambios atómicos.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <button class="btn btn-danger btn-sm" (click)="exportar('pdf/reinas', 'historial_reinas.pdf')">
+      <i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF
+    </button>
+    <button class="btn btn-success btn-sm" (click)="exportar('excel/reinas', 'historial_reinas.xlsx')">
+      <i class="bi bi-file-earmark-excel-fill me-1"></i>Excel
+    </button>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-12 col-xl-4">
+    <div class="card">
+      <div class="card-header-formal">{{ editingId() ? 'Editar Registro de Reina' : 'Registrar / Reemplazar Reina' }}</div>
+      <div class="p-3">
+        <form [formGroup]="form" (ngSubmit)="guardar()">
+          <div class="mb-2">
+            <label class="form-label fw-semibold">Colmena *</label>
+            <select class="form-select" formControlName="id_colmena">
+              <option [ngValue]="null">Seleccione colmena...</option>
+              @for (c of colmenas(); track c.id) {
+                <option [ngValue]="c.id">{{ c.apiario?.nombre }} - {{ c.numero_colmena }} (Actual: {{ c.genetica_reina }} {{ c.anio_reina }})</option>
+              }
+            </select>
+          </div>
+
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label fw-semibold">Genética *</label>
+              <select class="form-select" formControlName="genetica">
+                <option value="Italiana">Italiana</option>
+                <option value="Cárnica">Cárnica</option>
+                <option value="Buckfast">Buckfast</option>
+                <option value="Híbrida">Híbrida</option>
+                <option value="Criolla seleccionada">Criolla seleccionada</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold">Año de nacimiento *</label>
+              <input type="number" class="form-control" formControlName="anio_nacimiento" [max]="currentYear" />
+            </div>
+          </div>
+
+          <div class="alert alert-light border py-2 px-3 mb-2 d-flex align-items-center justify-content-between small">
+            <span>Color internacional automático:</span>
+            <span class="badge d-inline-flex align-items-center gap-1" [ngStyle]="badgeStyle(colorCalculado())">
+              <i class="bi bi-circle-fill"></i>{{ colorCalculado() }}
+            </span>
+          </div>
+
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label fw-semibold">Origen *</label>
+              <select class="form-select" formControlName="origen">
+                <option value="Criadero certificado">Criadero certificado</option>
+                <option value="Cría propia">Cría propia</option>
+                <option value="Enjambre / Captura">Enjambre / Captura</option>
+                <option value="Reemplazo natural">Reemplazo natural</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold">Fecha introducción *</label>
+              <input type="date" class="form-control" formControlName="fecha_introduccion" />
+            </div>
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label fw-semibold">Criadero / Proveedor (opcional)</label>
+            <input class="form-control" formControlName="criadero_proveedor" placeholder="Ej. Criadero Apícola Huasteca" />
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label fw-semibold">Motivo del recambio (opcional)</label>
+            <input class="form-control" formControlName="motivo_cambio" placeholder="Ej. Reina > 1 año, defensividad, baja postura" />
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Observaciones (opcional)</label>
+            <textarea class="form-control" rows="2" formControlName="observaciones"></textarea>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button class="btn btn-warning btn-field flex-grow-1 text-dark" type="submit" [disabled]="form.invalid">
+              <i class="bi bi-save me-1"></i>{{ editingId() ? 'Actualizar' : 'Guardar y Sincronizar' }}
+            </button>
+            @if (editingId()) {
+              <button class="btn btn-outline-secondary btn-field" type="button" (click)="cancelar()">Cancelar</button>
+            }
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-xl-8">
+    <div class="card">
+      <div class="card-header-formal d-flex justify-content-between align-items-center">
+        <span>Historial Completo de Reinas (DataTables)</span>
+        <span class="badge bg-dark">{{ reinas().length }} registros</span>
+      </div>
+      <div class="p-3 table-responsive">
+        <ng-container *appDtReload="reinas()">
+          <table class="table table-hover align-middle w-100" appDataTable>
+            <thead>
+              <tr>
+                <th>Colmena / Apiario</th>
+                <th>Genética / Marca</th>
+                <th>Origen / Criadero</th>
+                <th>Introducción</th>
+                <th>Estado</th>
+                <th class="text-end">Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of reinas(); track r.id) {
+                <tr>
+                  <td>
+                    <div class="fw-bold">{{ r.colmena?.numero_colmena }}</div>
+                    <small class="text-muted">{{ r.colmena?.apiario?.nombre }}</small>
+                  </td>
+                  <td>
+                    <div class="fw-semibold">{{ r.genetica }} ({{ r.anio_nacimiento }})</div>
+                    <span class="badge" [ngStyle]="badgeStyle(r.color_marca)">Marca {{ r.color_marca }}</span>
+                  </td>
+                  <td class="small">
+                    <div>{{ r.origen }}</div>
+                    @if (r.criadero_proveedor) { <div class="text-muted">{{ r.criadero_proveedor }}</div> }
+                  </td>
+                  <td>{{ r.fecha_introduccion }}</td>
+                  <td>
+                    <span class="badge" [class.bg-success]="r.estado === 'Activa'" [class.bg-secondary]="r.estado === 'Reemplazada'" [class.bg-danger]="r.estado === 'Perdida / Muerta'">
+                      {{ r.estado }}
+                    </span>
+                  </td>
+                  <td class="text-end text-nowrap">
+                    <button class="btn btn-sm btn-outline-primary me-1" (click)="editar(r)" title="Editar registro">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+                    @if (r.estado === 'Activa') {
+                      <button class="btn btn-sm btn-outline-warning text-dark me-1" (click)="marcarPerdida(r)" title="Reportar pérdida o muerte">
+                        <i class="bi bi-x-circle"></i>
+                      </button>
+                    }
+                    @if (auth.hasRole(['Administrador'])) {
+                      <button class="btn btn-sm btn-outline-danger" (click)="eliminar(r)" title="Eliminar registro">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+</div>

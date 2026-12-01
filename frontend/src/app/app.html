@@ -1,0 +1,176 @@
+@if (auth.isAuthenticated) {
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="app-sidebar desktop-only">
+      <a class="sidebar-brand" routerLink="/dashboard">
+        <div class="brand-icon"><i class="bi bi-hexagon-fill"></i></div>
+        <div>
+          <div class="fw-bold lh-1">Apiarios del Valle</div>
+          <small class="text-secondary" style="font-size: 0.72rem;">ERP Apícola Integral</small>
+        </div>
+      </a>
+
+      <div class="flex-grow-1 overflow-auto pb-4">
+        <div class="sidebar-section-label">General</div>
+        <a class="sidebar-link" routerLink="/dashboard" routerLinkActive="active">
+          <i class="bi bi-speedometer2"></i> Dashboard Ejecutivo
+        </a>
+
+        @if (auth.hasRole(['Administrador', 'Apicultor de campo'])) {
+          <div class="sidebar-section-label">Operación Apícola</div>
+          <a class="sidebar-link" routerLink="/apiarios" routerLinkActive="active">
+            <i class="bi bi-geo-alt-fill"></i> Apiarios y Colmenas
+          </a>
+          <a class="sidebar-link" routerLink="/reinas" routerLinkActive="active">
+            <i class="bi bi-award-fill"></i> Control de Reinas
+          </a>
+          <a class="sidebar-link" routerLink="/inspecciones" routerLinkActive="active">
+            <i class="bi bi-clipboard2-check-fill"></i> Inspecciones
+          </a>
+          <a class="sidebar-link" routerLink="/medicamentos" routerLinkActive="active">
+            <i class="bi bi-capsule-pill"></i> Medicamentos
+          </a>
+          <a class="sidebar-link" routerLink="/sanidad" routerLinkActive="active">
+            <i class="bi bi-heart-pulse-fill"></i> Sanidad y Varroa
+          </a>
+          <a class="sidebar-link" routerLink="/alimentacion" routerLinkActive="active">
+            <i class="bi bi-cup-straw"></i> Alimentación
+          </a>
+          <a class="sidebar-link" routerLink="/cosechas" routerLinkActive="active">
+            <i class="bi bi-droplet-fill"></i> Cosechas y Rendimiento
+          </a>
+        }
+
+        <div class="sidebar-section-label">Logística e Inventario</div>
+        @if (auth.hasRole(['Administrador', 'Apicultor de campo'])) {
+          <a class="sidebar-link" routerLink="/catalogo-insumos" routerLinkActive="active">
+            <i class="bi bi-tags-fill"></i> Catálogo de Insumos
+          </a>
+        }
+        <a class="sidebar-link" routerLink="/inventario" routerLinkActive="active">
+          <i class="bi bi-boxes"></i> Inventario General
+        </a>
+
+        @if (auth.hasRole(['Administrador', 'Vendedor'])) {
+          <div class="sidebar-section-label">Área Comercial</div>
+          <a class="sidebar-link" routerLink="/clientes" routerLinkActive="active">
+            <i class="bi bi-people-fill"></i> Clientes
+          </a>
+          <a class="sidebar-link" routerLink="/ventas" routerLinkActive="active">
+            <i class="bi bi-cart-check-fill"></i> Ventas y Pedidos
+          </a>
+        }
+
+        @if (auth.hasRole(['Administrador'])) {
+          <div class="sidebar-section-label">Administración</div>
+          <a class="sidebar-link" routerLink="/proveedores" routerLinkActive="active">
+            <i class="bi bi-truck"></i> Proveedores
+          </a>
+          <a class="sidebar-link" routerLink="/gastos" routerLinkActive="active">
+            <i class="bi bi-wallet2"></i> Gastos Operativos
+          </a>
+          <a class="sidebar-link" routerLink="/usuarios" routerLinkActive="active">
+            <i class="bi bi-person-badge-fill"></i> Empleados y Usuarios
+          </a>
+          <a class="sidebar-link" routerLink="/reportes-auditoria" routerLinkActive="active">
+            <i class="bi bi-file-earmark-bar-graph-fill"></i> Reportes y Auditoría
+          </a>
+        }
+      </div>
+    </aside>
+
+    <!-- Mobile Offcanvas Sidebar -->
+    <div class="offcanvas offcanvas-start bg-dark text-white" tabindex="-1" id="mobileSidebar">
+      <div class="offcanvas-header border-bottom border-secondary">
+        <h5 class="offcanvas-title text-warning fw-bold">
+          <i class="bi bi-hexagon-fill me-2"></i>Apiarios del Valle
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+      </div>
+      <div class="offcanvas-body p-2">
+        <a class="sidebar-link" routerLink="/dashboard" data-bs-dismiss="offcanvas">Dashboard</a>
+        @if (auth.hasRole(['Administrador', 'Apicultor de campo'])) {
+          <a class="sidebar-link" routerLink="/apiarios" data-bs-dismiss="offcanvas">Apiarios y Colmenas</a>
+          <a class="sidebar-link" routerLink="/reinas" data-bs-dismiss="offcanvas">Control de Reinas</a>
+          <a class="sidebar-link" routerLink="/inspecciones" data-bs-dismiss="offcanvas">Inspecciones</a>
+          <a class="sidebar-link" routerLink="/medicamentos" data-bs-dismiss="offcanvas">Medicamentos</a>
+          <a class="sidebar-link" routerLink="/sanidad" data-bs-dismiss="offcanvas">Sanidad</a>
+          <a class="sidebar-link" routerLink="/alimentacion" data-bs-dismiss="offcanvas">Alimentación</a>
+          <a class="sidebar-link" routerLink="/cosechas" data-bs-dismiss="offcanvas">Cosechas</a>
+          <a class="sidebar-link" routerLink="/catalogo-insumos" data-bs-dismiss="offcanvas">Catálogo</a>
+        }
+        <a class="sidebar-link" routerLink="/inventario" data-bs-dismiss="offcanvas">Inventario</a>
+        @if (auth.hasRole(['Administrador', 'Vendedor'])) {
+          <a class="sidebar-link" routerLink="/clientes" data-bs-dismiss="offcanvas">Clientes</a>
+          <a class="sidebar-link" routerLink="/ventas" data-bs-dismiss="offcanvas">Ventas</a>
+        }
+        @if (auth.hasRole(['Administrador'])) {
+          <a class="sidebar-link" routerLink="/proveedores" data-bs-dismiss="offcanvas">Proveedores</a>
+          <a class="sidebar-link" routerLink="/gastos" data-bs-dismiss="offcanvas">Gastos</a>
+          <a class="sidebar-link" routerLink="/usuarios" data-bs-dismiss="offcanvas">Usuarios</a>
+          <a class="sidebar-link" routerLink="/reportes-auditoria" data-bs-dismiss="offcanvas">Reportes y Auditoría</a>
+        }
+      </div>
+    </div>
+
+    <!-- Main Area -->
+    <div class="app-main">
+      <header class="app-topbar">
+        <div class="d-flex align-items-center gap-2">
+          <button
+            class="btn btn-outline-secondary d-lg-none"
+            type="button"
+            data-bs-toggle="offcanvas"
+            data-bs-target="#mobileSidebar"
+          >
+            <i class="bi bi-list fs-5"></i>
+          </button>
+          <nav class="breadcrumb-corp d-none d-sm-flex align-items-center gap-2" aria-label="Ubicación actual">
+            <a routerLink="/dashboard" class="text-decoration-none text-muted">Inicio</a>
+            <i class="bi bi-chevron-right text-muted" style="font-size: 0.7rem;"></i>
+            <span class="text-muted">{{ breadcrumbSection() }}</span>
+            <i class="bi bi-chevron-right text-muted" style="font-size: 0.7rem;"></i>
+            <span class="fw-semibold text-dark">{{ breadcrumbTitle() }}</span>
+          </nav>
+        </div>
+
+        <div class="d-flex align-items-center gap-3">
+          @if (!offline.isOnline()) {
+            <span class="badge bg-danger"><i class="bi bi-wifi-off me-1"></i>Sin señal (Offline)</span>
+          }
+          @if (offline.pendingCount() > 0) {
+            <button
+              class="btn btn-sm btn-warning text-dark"
+              (click)="offline.syncNow()"
+              [disabled]="!offline.isOnline() || offline.syncing()"
+            >
+              <i class="bi bi-cloud-arrow-up-fill me-1"></i>Sincronizar ({{ offline.pendingCount() }})
+            </button>
+          }
+          <div class="d-flex align-items-center gap-2">
+            <div class="topbar-avatar" aria-hidden="true">
+              {{ (auth.currentUser?.nombre || 'U').slice(0, 2).toUpperCase() }}
+            </div>
+            <div class="text-start lh-sm d-none d-sm-block">
+              <div class="fw-semibold small text-dark">{{ auth.currentUser?.nombre }}</div>
+              <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle" style="font-size: 0.68rem;">
+                {{ auth.currentUser?.rol }}
+              </span>
+            </div>
+          </div>
+          <button class="btn btn-sm btn-outline-danger" (click)="cerrarSesion()">
+            <i class="bi bi-box-arrow-right me-1"></i>Salir
+          </button>
+        </div>
+      </header>
+
+      <main class="p-3 p-md-4 flex-grow-1">
+        <router-outlet></router-outlet>
+      </main>
+    </div>
+  </div>
+} @else {
+  <main class="container py-4">
+    <router-outlet></router-outlet>
+  </main>
+}

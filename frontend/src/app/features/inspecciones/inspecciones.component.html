@@ -1,0 +1,153 @@
+    <div class="page-header">
+      <div>
+        <h3><i class="bi bi-clipboard2-check-fill text-warning me-2"></i>Inspecciones de Campo (RF-02)</h3>
+        <p>Registro rápido de revisiones sobre colmenas activas con historial interactivo DataTables.</p>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-12 col-lg-5">
+        <div class="card">
+          <div class="card-header-formal">{{ editingId() ? 'Editar Revisión de Colmena' : 'Nueva Revisión de Colmena' }}</div>
+          <div class="p-3">
+            <form [formGroup]="form" (ngSubmit)="guardar()">
+              <div class="mb-2">
+                <label class="form-label fw-semibold">Colmena *</label>
+                <select class="form-select" formControlName="id_colmena">
+                  <option [ngValue]="null">Seleccione colmena...</option>
+                  @for (c of colmenas(); track c.id) {
+                    <option [ngValue]="c.id">{{ c.apiario?.nombre }} - {{ c.numero_colmena }}</option>
+                  }
+                </select>
+              </div>
+              <div class="mb-2">
+                <label class="form-label fw-semibold">Fecha (no futura) *</label>
+                <input type="date" class="form-control" formControlName="fecha" />
+                @if (form.get('fecha')?.hasError('fechaFutura')) {
+                  <small class="text-danger">La fecha de inspección no puede ser futura.</small>
+                }
+              </div>
+              <div class="row g-2 mb-2">
+                <div class="col-6">
+                  <label class="form-label fw-semibold">Cuadros de cría *</label>
+                  <input type="number" class="form-control" formControlName="cuadros_cria" min="0" />
+                </div>
+                <div class="col-6">
+                  <label class="form-label fw-semibold">Cuadros de miel *</label>
+                  <input type="number" class="form-control" formControlName="cuadros_miel" min="0" />
+                </div>
+              </div>
+              <div class="row g-2 mb-2">
+                <div class="col-6">
+                  <label class="form-label fw-semibold">Estado general *</label>
+                  <select class="form-select" formControlName="estado_general">
+                    <option value="Fuerte">Fuerte</option>
+                    <option value="Regular">Regular</option>
+                    <option value="Débil">Débil</option>
+                  </select>
+                </div>
+                <div class="col-6">
+                  <label class="form-label fw-semibold">Temperamento *</label>
+                  <select class="form-select" formControlName="temperamento">
+                    <option value="Mansa">Mansa</option>
+                    <option value="Moderada">Moderada</option>
+                    <option value="Defensiva">Defensiva (Africanizada)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="d-flex flex-wrap gap-3 mb-2 p-2 bg-light rounded border small">
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" formControlName="presencia_reina" id="reinaCheck" />
+                  <label class="form-check-label fw-semibold" for="reinaCheck">Reina vista</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" formControlName="presencia_pec" id="pecCheck" />
+                  <label class="form-check-label text-danger fw-semibold" for="pecCheck">Escarabajo (PEC)</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" formControlName="presencia_polilla" id="polillaCheck" />
+                  <label class="form-check-label fw-semibold" for="polillaCheck">Polilla</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" formControlName="celdas_reales" id="celdasCheck" />
+                  <label class="form-check-label fw-semibold" for="celdasCheck">Celdas reales</label>
+                </div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Observaciones (opcional)</label>
+                <textarea class="form-control" rows="3" formControlName="observaciones" placeholder="Postura de reina, reservas de miel/polen, comportamiento..."></textarea>
+              </div>
+              <div class="d-flex gap-2">
+                <button class="btn btn-warning btn-field flex-grow-1 text-dark" type="submit" [disabled]="form.invalid">
+                  <i class="bi bi-check-lg me-1"></i>{{ editingId() ? 'Actualizar' : 'Registrar Inspección' }}
+                </button>
+                @if (editingId()) {
+                  <button class="btn btn-outline-secondary btn-field" type="button" (click)="cancelar()">Cancelar</button>
+                }
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-7">
+        <div class="card">
+          <div class="card-header-formal d-flex justify-content-between align-items-center">
+            <span>Historial de Inspecciones (DataTables)</span>
+            <span class="badge bg-dark">{{ inspecciones().length }} registros</span>
+          </div>
+          <div class="p-3 table-responsive">
+            <ng-container *appDtReload="inspecciones()">
+              <table class="table table-hover align-middle w-100" appDataTable>
+                <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Colmena</th>
+                    <th>Cría / Miel</th>
+                    <th>Temperamento</th>
+                    <th>Plagas / Estado</th>
+                    <th class="text-end">Acción</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (i of inspecciones(); track i.id) {
+                    <tr>
+                      <td>{{ i.fecha }}</td>
+                      <td>
+                        <div class="fw-semibold">{{ i.colmena?.numero_colmena }}</div>
+                        <small class="text-muted">{{ i.colmena?.apiario?.nombre }}</small>
+                      </td>
+                      <td>{{ i.cuadros_cria }} / {{ i.cuadros_miel }}</td>
+                      <td>
+                        <span class="badge" [class.bg-danger]="i.temperamento === 'Defensiva'" [class.bg-info]="i.temperamento === 'Moderada'" [class.text-dark]="i.temperamento === 'Moderada'" [class.bg-success]="i.temperamento === 'Mansa'">
+                          {{ i.temperamento || 'Moderada' }}
+                        </span>
+                      </td>
+                      <td>
+                        <span class="badge me-1" [class.bg-success]="i.estado_general === 'Fuerte'" [class.bg-warning]="i.estado_general === 'Regular'" [class.bg-danger]="i.estado_general === 'Débil'">
+                          {{ i.estado_general }}
+                        </span>
+                        @if (i.presencia_pec) { <span class="badge bg-danger me-1">PEC</span> }
+                        @if (i.presencia_polilla) { <span class="badge bg-dark me-1">Polilla</span> }
+                        @if (i.celdas_reales) { <span class="badge bg-warning text-dark">Celdas reales</span> }
+                      </td>
+                      <td class="text-end text-nowrap">
+                        <button class="btn btn-sm btn-outline-primary me-1" (click)="editar(i)" title="Editar">
+                          <i class="bi bi-pencil"></i>
+                        </button>
+                        @if (auth.hasRole(['Administrador'])) {
+                          <button class="btn btn-sm btn-outline-danger" (click)="eliminar(i)" title="Eliminar">
+                            <i class="bi bi-trash"></i>
+                          </button>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+    </div>

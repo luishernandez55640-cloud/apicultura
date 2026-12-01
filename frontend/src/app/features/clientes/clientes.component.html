@@ -1,0 +1,155 @@
+    <div class="page-header">
+      <div>
+        <h3><i class="bi bi-people-fill text-warning me-2"></i>Directorio de Clientes</h3>
+        <p>Gestión comercial de clientes, datos fiscales SAT CFDI 4.0 y exportación a PDF/Excel.</p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-sm" [class.btn-warning]="!showForm()" [class.text-dark]="!showForm()" [class.btn-outline-secondary]="showForm()" (click)="showForm.set(!showForm())">
+          <i class="bi me-1" [class.bi-plus-lg]="!showForm()" [class.bi-arrows-angle-expand]="showForm()"></i>
+          {{ showForm() ? 'Expandir tabla' : '+ Nuevo cliente' }}
+        </button>
+        <app-excel-import-button modulo="clientes" (imported)="cargar()" />
+        <button class="btn btn-danger btn-sm" (click)="exportar('pdf/clientes', 'directorio_clientes.pdf')">
+          <i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF
+        </button>
+        <button class="btn btn-success btn-sm" (click)="exportar('excel/clientes', 'directorio_clientes.xlsx')">
+          <i class="bi bi-file-earmark-excel-fill me-1"></i>Excel
+        </button>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      @if (showForm()) {
+      <div class="col-12 col-lg-4">
+        <div class="card">
+          <div class="card-header-formal">{{ editingId() ? 'Editar Cliente' : 'Nuevo Cliente' }}</div>
+          <div class="p-3">
+            <form [formGroup]="form" (ngSubmit)="guardar()">
+              <div class="mb-2">
+                <label class="form-label fw-semibold">Nombre / Razón social (solo letras) *</label>
+                <input class="form-control" formControlName="nombre" appOnlyLetters allowSymbols="&-" />
+                @if (form.get('nombre')?.touched && form.get('nombre')?.hasError('pattern')) {
+                  <small class="text-danger">Solo se permiten letras y espacios.</small>
+                }
+              </div>
+              <div class="mb-2">
+                <label class="form-label fw-semibold">Teléfono (10 dígitos) *</label>
+                <input type="tel" maxlength="10" inputmode="numeric" appOnlyNumbers class="form-control" formControlName="telefono" placeholder="Ej. 7711234567" />
+                @if (form.get('telefono')?.touched && form.get('telefono')?.invalid) {
+                  <small class="text-danger">Ingresa 10 dígitos numéricos (ej. 7711234567).</small>
+                }
+              </div>
+              <div class="mb-2">
+                <label class="form-label fw-semibold">Dirección *</label>
+                <input class="form-control" formControlName="direccion" />
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Tipo de cliente *</label>
+                <select class="form-select" formControlName="tipo_cliente">
+                  <option value="Público general">Público general</option>
+                  <option value="Tiendas naturistas">Tiendas naturistas</option>
+                  <option value="Mayoristas">Mayoristas</option>
+                </select>
+              </div>
+
+              <div class="p-2 bg-light rounded border mb-3">
+                <div class="small fw-bold text-secondary mb-2">
+                  <i class="bi bi-file-earmark-text me-1 text-warning"></i>Datos Fiscales SAT — CFDI 4.0 (Opcional)
+                </div>
+                <div class="row g-2 mb-2">
+                  <div class="col-7">
+                    <label class="form-label small fw-semibold mb-1">RFC (12 o 13 chars)</label>
+                    <input class="form-control form-control-sm text-uppercase" maxlength="13" formControlName="rfc" placeholder="XAXX010101000" />
+                    @if (form.get('rfc')?.touched && form.get('rfc')?.invalid) {
+                      <small class="text-danger">Formato de RFC SAT inválido.</small>
+                    }
+                  </div>
+                  <div class="col-5">
+                    <label class="form-label small fw-semibold mb-1">C.P. Fiscal</label>
+                    <input class="form-control form-control-sm" maxlength="5" inputmode="numeric" appOnlyNumbers formControlName="codigo_postal" placeholder="43000" />
+                  </div>
+                </div>
+                <div class="row g-2">
+                  <div class="col-6">
+                    <label class="form-label small fw-semibold mb-1">Régimen SAT</label>
+                    <select class="form-select form-select-sm" formControlName="regimen_fiscal">
+                      <option value="">Sin especificar</option>
+                      <option value="601">601 - General de Ley PM</option>
+                      <option value="612">612 - Personas Físicas Act. Emp.</option>
+                      <option value="616">616 - Sin obligaciones fiscales</option>
+                      <option value="621">621 - Incorporación Fiscal</option>
+                      <option value="626">626 - RESICO</option>
+                    </select>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small fw-semibold mb-1">Uso CFDI</label>
+                    <select class="form-select form-select-sm" formControlName="uso_cfdi">
+                      <option value="">Sin especificar</option>
+                      <option value="G01">G01 - Adquisición de mercancías</option>
+                      <option value="G03">G03 - Gastos en general</option>
+                      <option value="S01">S01 - Sin efectos fiscales</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" formControlName="consentimiento_privacidad" id="privCheck" />
+                <label class="form-check-label small" for="privCheck">
+                  Aceptación del Aviso de Privacidad (LFPDPPP) *
+                </label>
+              </div>
+              <div class="d-flex gap-2">
+                <button class="btn btn-warning btn-field flex-grow-1 text-dark" type="submit" [disabled]="form.invalid">
+                  <i class="bi bi-save me-1"></i>{{ editingId() ? 'Actualizar' : 'Registrar Cliente' }}
+                </button>
+                @if (editingId()) {
+                  <button class="btn btn-outline-secondary btn-field" type="button" (click)="cancelar()">Cancelar</button>
+                }
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+      }
+
+      <div class="col-12" [class.col-lg-8]="showForm()">
+        <div class="card">
+          <div class="card-header-formal d-flex justify-content-between align-items-center">
+            <span>Directorio de Clientes</span>
+            <span class="badge bg-dark">{{ clientes().length }} registrados</span>
+          </div>
+          <div class="p-3 table-responsive">
+            <ng-container *appDtReload="clientes()">
+            <table class="table table-hover align-middle w-100" appDataTable>
+              <thead>
+                <tr><th>Nombre</th><th>Tipo</th><th>Teléfono</th><th>Dirección</th><th class="text-end">Acciones</th></tr>
+              </thead>
+              <tbody>
+                @for (c of clientes(); track c.id) {
+                  <tr [class.row-editing]="editingId() === c.id">
+                    <td>
+                      <div class="fw-semibold">{{ c.nombre }}</div>
+                      @if (c.rfc) { <small class="text-muted">RFC: <code>{{ c.rfc }}</code></small> }
+                    </td>
+                    <td><span class="badge bg-secondary">{{ c.tipo_cliente }}</span></td>
+                    <td>{{ c.telefono }}</td>
+                    <td class="small">{{ c.direccion }}</td>
+                    <td class="text-end text-nowrap">
+                      <button class="btn btn-sm btn-outline-primary me-1" (click)="editar(c)" title="Editar">
+                        <i class="bi bi-pencil"></i>
+                      </button>
+                      @if (auth.hasRole(['Administrador'])) {
+                        <button class="btn btn-sm btn-outline-danger" (click)="eliminar(c)" title="Eliminar">
+                          <i class="bi bi-trash"></i>
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+    </div>

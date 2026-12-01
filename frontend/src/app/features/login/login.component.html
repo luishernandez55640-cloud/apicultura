@@ -1,0 +1,353 @@
+<div class="auth-shell">
+  <div class="auth-card shadow-lg">
+    <!-- Panel Corporativo Izquierdo (Desktop) -->
+    <aside class="auth-brand d-none d-lg-flex flex-column justify-content-between">
+      <div>
+        <div class="brand-badge">
+          <i class="bi bi-hexagon-fill"></i>
+          <span>APIARIOS DEL VALLE</span>
+        </div>
+        <h1 class="brand-title mt-4">Plataforma Empresarial de Gestión Apícola</h1>
+        <p class="brand-subtitle mt-3">
+          Control integral de apiarios satelitales, trazabilidad sanitaria SENASICA, cosechas, inventario y cobranza bancaria oficial.
+        </p>
+
+        <ul class="brand-features mt-4">
+          <li>
+            <i class="bi bi-geo-alt-fill"></i>
+            <div>
+              <strong>Geolocalización GPS Satelital</strong>
+              <span>Ubicación precisa de apiarios y control de capacidad máxima.</span>
+            </div>
+          </li>
+          <li>
+            <i class="bi bi-shield-lock-fill"></i>
+            <div>
+              <strong>Seguridad Corporativa &amp; RBAC</strong>
+              <span>Autenticación JWT HS256, auditoría forense y cumplimiento LFPDPPP.</span>
+            </div>
+          </li>
+          <li>
+            <i class="bi bi-bank2"></i>
+            <div>
+              <strong>Operación Financiera Oficial</strong>
+              <span>Reportes PDF/Excel, carga masiva y conciliación bancaria SPEI.</span>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <div class="brand-footer">
+        <i class="bi bi-lock-fill me-1"></i>Conexión cifrada · Acceso exclusivo para personal autorizado
+      </div>
+    </aside>
+
+    <!-- Panel de Autenticación Derecho -->
+    <main class="auth-panel">
+      <!-- Encabezado compacto en móvil -->
+      <div class="d-flex d-lg-none align-items-center gap-2 mb-4">
+        <div class="mobile-logo"><i class="bi bi-hexagon-fill"></i></div>
+        <div>
+          <div class="fw-bold fs-5 lh-1 text-dark">Apiarios del Valle</div>
+          <small class="text-muted">Sistema Empresarial Apícola</small>
+        </div>
+      </div>
+
+      @if (!recoveryMode()) {
+        <div class="mb-4">
+          <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle mb-2">
+            Portal Corporativo
+          </span>
+          <h2 class="fw-bold text-dark mb-1">Iniciar Sesión</h2>
+          <p class="text-muted small mb-0">Ingresa tus credenciales corporativas para acceder al sistema.</p>
+        </div>
+
+        @if (error()) {
+          <div class="alert alert-danger d-flex align-items-center py-2 px-3 small" role="alert">
+            <i class="bi bi-exclamation-octagon-fill me-2 fs-6"></i>
+            <span>{{ error() }}</span>
+          </div>
+        }
+
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <div class="mb-3">
+            <label for="login-usuario" class="form-label fw-semibold small text-secondary">
+              Usuario o correo electrónico
+            </label>
+            <div class="input-group">
+              <span class="input-group-text bg-white text-muted"><i class="bi bi-person"></i></span>
+              <input
+                id="login-usuario"
+                type="text"
+                class="form-control"
+                formControlName="usuario"
+                placeholder="usuario@empresa.com"
+                autocomplete="username"
+              />
+            </div>
+            @if (form.get('usuario')?.touched && form.get('usuario')?.invalid) {
+              <small class="text-danger">Ingresa un usuario o correo válido (mínimo 3 caracteres).</small>
+            }
+          </div>
+
+          <div class="mb-2">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label for="login-password" class="form-label fw-semibold small text-secondary mb-0">
+                Contraseña
+              </label>
+              <button
+                type="button"
+                class="btn btn-link btn-sm p-0 text-decoration-none link-amber"
+                (click)="openRecovery()"
+              >
+                ¿Olvidaste tu contraseña?
+              </button>
+            </div>
+            <div class="input-group">
+              <span class="input-group-text bg-white text-muted"><i class="bi bi-lock"></i></span>
+              <input
+                id="login-password"
+                [type]="showPassword() ? 'text' : 'password'"
+                class="form-control"
+                formControlName="password"
+                placeholder="••••••••••••"
+                autocomplete="current-password"
+                (keydown)="onKeyEvent($event)"
+                (keyup)="onKeyEvent($event)"
+              />
+              <button
+                type="button"
+                class="btn btn-outline-secondary border-start-0"
+                (click)="togglePassword()"
+                [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              >
+                <i class="bi" [class.bi-eye]="!showPassword()" [class.bi-eye-slash]="showPassword()"></i>
+              </button>
+            </div>
+            @if (capsLockOn()) {
+              <div class="small text-warning-emphasis mt-1">
+                <i class="bi bi-capslock-fill me-1"></i>Bloq Mayús está activado.
+              </div>
+            }
+            @if (form.get('password')?.touched && form.get('password')?.invalid) {
+              <small class="text-danger">Ingresa tu contraseña (mínimo 6 caracteres).</small>
+            }
+          </div>
+
+          <button
+            type="submit"
+            class="btn btn-enterprise w-100 mt-4"
+            [disabled]="form.invalid || loading()"
+          >
+            @if (loading()) {
+              <span class="spinner-border spinner-border-sm me-2" role="status"></span>Validando credenciales...
+            } @else {
+              <i class="bi bi-box-arrow-in-right me-2"></i>Acceder al Sistema
+            }
+          </button>
+        </form>
+      } @else {
+        <!-- FLUJO DE RECUPERACIÓN ESTILO FACEBOOK (4 PASOS) -->
+        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+          <div>
+            <h4 class="fw-bold text-dark mb-0">
+              @switch (recoveryStep()) {
+                @case (1) { Encuentra tu cuenta }
+                @case (2) { Restablece tu contraseña }
+                @case (3) { Ingresa el código de seguridad }
+                @case (4) { Elige una contraseña nueva }
+              }
+            </h4>
+            <small class="text-muted">Paso {{ recoveryStep() }} de 4</small>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="closeRecovery()">
+            Cancelar
+          </button>
+        </div>
+
+        @if (error()) {
+          <div class="alert alert-danger d-flex align-items-center py-2 px-3 small" role="alert">
+            <i class="bi bi-exclamation-octagon-fill me-2"></i>
+            <span>{{ error() }}</span>
+          </div>
+        }
+
+        <!-- PASO 1: ENCUENTRA TU CUENTA -->
+        @if (recoveryStep() === 1) {
+          <p class="small text-muted mb-3">
+            Ingresa tu correo electrónico, número de teléfono o nombre de usuario para buscar tu cuenta.
+          </p>
+          <form [formGroup]="lookupForm" (ngSubmit)="buscarCuenta()">
+            <div class="mb-3">
+              <input
+                type="text"
+                class="form-control form-control-lg fs-6"
+                formControlName="identificador"
+                placeholder="Correo electrónico, teléfono o usuario"
+                autocomplete="username"
+              />
+            </div>
+            <div class="d-flex justify-content-end gap-2">
+              <button type="button" class="btn btn-light border" (click)="closeRecovery()">Cancelar</button>
+              <button type="submit" class="btn btn-enterprise px-4" [disabled]="lookupForm.invalid || loading()">
+                @if (loading()) { <span class="spinner-border spinner-border-sm me-1"></span> } Buscar
+              </button>
+            </div>
+          </form>
+        }
+
+        <!-- PASO 2: ELEGIR CÓMO RECIBIR EL CÓDIGO -->
+        @if (recoveryStep() === 2 && cuentaEncontrada()) {
+          <div class="fb-account-card mb-3">
+            <div class="fb-avatar">{{ cuentaEncontrada()!.iniciales }}</div>
+            <div class="flex-grow-1">
+              <div class="fw-bold text-dark lh-sm">{{ cuentaEncontrada()!.nombre }}</div>
+              <small class="text-muted">Cuenta verificada · Apiarios del Valle</small>
+            </div>
+            <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 link-amber" (click)="noSoyYo()">
+              ¿No eres tú?
+            </button>
+          </div>
+
+          <p class="small fw-semibold text-secondary mb-2">¿Cómo quieres recibir el código para restablecer tu contraseña?</p>
+          <div class="d-flex flex-column gap-2 mb-4">
+            @for (ch of cuentaEncontrada()!.canales; track ch.tipo) {
+              <label
+                class="fb-channel-option"
+                [class.selected]="canalSeleccionado() === ch.tipo"
+                (click)="canalSeleccionado.set(ch.tipo)"
+              >
+                <input
+                  type="radio"
+                  name="canalRecuperacion"
+                  [checked]="canalSeleccionado() === ch.tipo"
+                  (change)="canalSeleccionado.set(ch.tipo)"
+                />
+                <i class="bi fs-5" [class.bi-whatsapp]="ch.tipo === 'whatsapp'" [class.text-success]="ch.tipo === 'whatsapp'" [class.bi-envelope-fill]="ch.tipo === 'gmail'" [class.text-danger]="ch.tipo === 'gmail'"></i>
+                <div>
+                  <div class="fw-semibold small text-dark">{{ ch.etiqueta }}</div>
+                  <div class="small text-muted">{{ ch.destino }}</div>
+                </div>
+              </label>
+            }
+          </div>
+
+          <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-light border" (click)="noSoyYo()">¿No eres tú?</button>
+            <button type="button" class="btn btn-enterprise px-4" [disabled]="loading()" (click)="enviarCodigo()">
+              @if (loading()) { <span class="spinner-border spinner-border-sm me-1"></span> } Continuar
+            </button>
+          </div>
+        }
+
+        <!-- PASO 3: INGRESAR CÓDIGO DE SEGURIDAD (6 DÍGITOS) -->
+        @if (recoveryStep() === 3) {
+          <p class="small text-muted mb-3">
+            Comprueba si recibiste un mensaje con tu código de 6 dígitos en <strong>{{ destinoEnmascarado() }}</strong>.
+          </p>
+
+          @if (whatsappUrl()) {
+            <div class="alert alert-success py-2 small mb-2">
+              <a [href]="whatsappUrl()!" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success w-100">
+                <i class="bi bi-whatsapp me-1"></i>Abrir WhatsApp con mi código
+              </a>
+            </div>
+          }
+          @if (localCodeHint()) {
+            <div class="alert alert-info py-2 small mb-3">
+              <strong>Código (entorno local):</strong> <code>{{ localCodeHint() }}</code>
+            </div>
+          }
+
+          <form [formGroup]="codeForm" (ngSubmit)="verificarCodigo()">
+            <div class="mb-2">
+              <input
+                type="text"
+                maxlength="6"
+                inputmode="numeric"
+                appOnlyNumbers
+                class="form-control form-control-lg text-center fw-bold letter-spacing"
+                formControlName="codigo"
+                placeholder="000000"
+              />
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mb-4">
+              <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none link-amber" [disabled]="loading()" (click)="enviarCodigo()">
+                ¿No recibiste el código? Reenviar
+              </button>
+              <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-muted" (click)="recoveryStep.set(2)">
+                Cambiar método
+              </button>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2">
+              <button type="button" class="btn btn-light border" (click)="closeRecovery()">Cancelar</button>
+              <button type="submit" class="btn btn-enterprise px-4" [disabled]="codeForm.invalid || loading()">
+                @if (loading()) { <span class="spinner-border spinner-border-sm me-1"></span> } Continuar
+              </button>
+            </div>
+          </form>
+        }
+
+        <!-- PASO 4: ELEGIR CONTRASEÑA NUEVA -->
+        @if (recoveryStep() === 4) {
+          <p class="small text-muted mb-3">
+            Crea una contraseña nueva de al menos 8 caracteres que combine letras y números. Por seguridad, se cerrarán tus sesiones anteriores.
+          </p>
+          <form [formGroup]="passwordForm" (ngSubmit)="confirmarNuevaContrasena()">
+            <div class="mb-2">
+              <label class="form-label fw-semibold small text-secondary">Nueva contraseña *</label>
+              <div class="input-group">
+                <input
+                  [type]="showNewPassword() ? 'text' : 'password'"
+                  class="form-control"
+                  formControlName="password"
+                  placeholder="Mínimo 8 caracteres (letras y números)"
+                  autocomplete="new-password"
+                />
+                <button type="button" class="btn btn-outline-secondary" (click)="toggleNewPassword()">
+                  <i class="bi" [class.bi-eye]="!showNewPassword()" [class.bi-eye-slash]="showNewPassword()"></i>
+                </button>
+              </div>
+              @if (passwordStrength().pct > 0) {
+                <div class="d-flex align-items-center gap-2 mt-1">
+                  <div class="progress flex-grow-1" style="height: 5px;">
+                    <div class="progress-bar" [class]="passwordStrength().cls" [style.width.%]="passwordStrength().pct"></div>
+                  </div>
+                  <small class="text-muted fw-semibold">{{ passwordStrength().label }}</small>
+                </div>
+              }
+            </div>
+
+            <div class="mb-4">
+              <label class="form-label fw-semibold small text-secondary">Confirmar contraseña *</label>
+              <input
+                [type]="showNewPassword() ? 'text' : 'password'"
+                class="form-control"
+                formControlName="password_confirmation"
+                autocomplete="new-password"
+              />
+              @if (passwordForm.hasError('passwordsMismatch')) {
+                <small class="text-danger">Las contraseñas no coinciden.</small>
+              }
+            </div>
+
+            <button type="submit" class="btn btn-enterprise w-100" [disabled]="passwordForm.invalid || loading()">
+              @if (loading()) { <span class="spinner-border spinner-border-sm me-2"></span> } Guardar nueva contraseña
+            </button>
+          </form>
+        }
+      }
+
+      <footer class="auth-footer mt-4 pt-3 border-top d-flex flex-column gap-1 text-center">
+        <a routerLink="/privacidad" class="small text-decoration-none text-secondary">
+          <i class="bi bi-shield-check text-warning me-1"></i>Aviso de Privacidad y Derechos ARCO (LFPDPPP)
+        </a>
+        <div class="text-muted" style="font-size: 0.75rem;">
+          © {{ currentYear }} Apiarios del Valle · Todos los derechos reservados
+        </div>
+      </footer>
+    </main>
+  </div>
+</div>

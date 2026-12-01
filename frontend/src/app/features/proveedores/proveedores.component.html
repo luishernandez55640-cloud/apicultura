@@ -1,0 +1,108 @@
+    <div class="page-header">
+      <div>
+        <h3><i class="bi bi-truck text-warning me-2"></i>Proveedores</h3>
+        <p>Directorio oficial de proveedores de cajas, medicamentos, envases y azúcar.</p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-sm" [class.btn-warning]="!showForm()" [class.text-dark]="!showForm()" [class.btn-outline-secondary]="showForm()" (click)="showForm.set(!showForm())">
+          <i class="bi me-1" [class.bi-plus-lg]="!showForm()" [class.bi-arrows-angle-expand]="showForm()"></i>
+          {{ showForm() ? 'Expandir tabla' : '+ Nuevo proveedor' }}
+        </button>
+        <app-excel-import-button modulo="proveedores" (imported)="cargar()" />
+        <button class="btn btn-danger btn-sm" (click)="exportar('pdf/proveedores', 'directorio_proveedores.pdf')">
+          <i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF
+        </button>
+        <button class="btn btn-success btn-sm" (click)="exportar('excel/proveedores', 'directorio_proveedores.xlsx')">
+          <i class="bi bi-file-earmark-excel-fill me-1"></i>Excel
+        </button>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      @if (showForm()) {
+      <div class="col-12 col-lg-4">
+        <div class="card">
+          <div class="card-header-formal">{{ editingId() ? 'Editar Proveedor' : 'Nuevo Proveedor' }}</div>
+          <div class="p-3">
+            <form [formGroup]="form" (ngSubmit)="guardar()">
+              <div class="mb-2">
+                <label class="form-label fw-semibold">Empresa (solo letras) *</label>
+                <input class="form-control" formControlName="empresa" appOnlyLetters allowSymbols="&-" placeholder="Ej. Maderas Apícolas del Centro" />
+                @if (form.get('empresa')?.touched && form.get('empresa')?.invalid) {
+                  <small class="text-danger">Solo se permiten letras y espacios (sin números).</small>
+                }
+              </div>
+              <div class="mb-2">
+                <label class="form-label fw-semibold">Teléfono (10 dígitos) *</label>
+                <input type="tel" maxlength="10" inputmode="numeric" appOnlyNumbers class="form-control" formControlName="telefono" placeholder="Ej. 7711234567" />
+                @if (form.get('telefono')?.touched && form.get('telefono')?.invalid) {
+                  <small class="text-danger">Debe tener exactamente 10 dígitos numéricos (ej. 7711234567).</small>
+                }
+              </div>
+              <div class="mb-2">
+                <label class="form-label fw-semibold">Correo *</label>
+                <input type="email" class="form-control" formControlName="correo" placeholder="ventas@proveedor.com" />
+                @if (form.get('correo')?.touched && form.get('correo')?.invalid) {
+                  <small class="text-danger">Ingresa un correo electrónico válido.</small>
+                }
+              </div>
+              <div class="mb-2">
+                <label class="form-label fw-semibold">Dirección *</label>
+                <input class="form-control" formControlName="direccion" placeholder="Calle, colonia y ciudad" />
+                @if (form.get('direccion')?.touched && form.get('direccion')?.invalid) {
+                  <small class="text-danger">Ingresa la dirección completa (mínimo 5 caracteres).</small>
+                }
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Tipo de insumo *</label>
+                <select class="form-select" formControlName="tipo_insumo">
+                  <option value="Cajas">Cajas</option>
+                  <option value="Medicamentos">Medicamentos</option>
+                  <option value="Envases">Envases</option>
+                  <option value="Azúcar">Azúcar</option>
+                </select>
+              </div>
+              <div class="d-flex gap-2">
+                <button class="btn btn-warning btn-field flex-grow-1 text-dark" type="submit" [disabled]="form.invalid">
+                  <i class="bi bi-save me-1"></i>{{ editingId() ? 'Actualizar' : 'Guardar Proveedor' }}
+                </button>
+                @if (editingId()) {
+                  <button class="btn btn-outline-secondary btn-field" type="button" (click)="cancelar()">Cancelar</button>
+                }
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+      }
+
+      <div class="col-12" [class.col-lg-8]="showForm()">
+        <div class="card">
+          <div class="card-header-formal d-flex justify-content-between align-items-center">
+            <span>Catálogo de Proveedores</span>
+            <span class="badge bg-dark">{{ items().length }} registrados</span>
+          </div>
+          <div class="p-3 table-responsive">
+            <ng-container *appDtReload="items()">
+            <table class="table table-hover align-middle w-100" appDataTable>
+              <thead><tr><th>Empresa</th><th>Insumo</th><th>Contacto</th><th>Dirección</th><th class="text-end">Acciones</th></tr></thead>
+              <tbody>
+                @for (p of items(); track p.id) {
+                  <tr [class.row-editing]="editingId() === p.id">
+                    <td class="fw-semibold">{{ p.empresa }}</td>
+                    <td><span class="badge bg-primary">{{ p.tipo_insumo }}</span></td>
+                    <td class="small">{{ p.telefono }}<br />{{ p.correo }}</td>
+                    <td class="small">{{ p.direccion }}</td>
+                    <td class="text-end text-nowrap">
+                      <button class="btn btn-sm btn-outline-primary me-1" (click)="editar(p)"><i class="bi bi-pencil"></i></button>
+                      <button class="btn btn-sm btn-outline-danger" (click)="eliminar(p)"><i class="bi bi-trash"></i></button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+    </div>

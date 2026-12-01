@@ -1,0 +1,121 @@
+<div class="page-header">
+  <div>
+    <h3><i class="bi bi-person-badge-fill text-warning me-2"></i>Empleados y Usuarios (RBAC)</h3>
+    <p>Control de acceso por rol con validación estricta de nombre, correo electrónico, teléfono de 10 dígitos y
+      contraseña segura.</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-12 col-lg-4">
+    <div class="card">
+      <div class="card-header-formal">{{ editingId() ? 'Editar Empleado / Usuario' : 'Nuevo Empleado / Usuario' }}</div>
+      <div class="p-3">
+        <form [formGroup]="form" (ngSubmit)="guardar()">
+          <div class="mb-2">
+            <label class="form-label fw-semibold">Nombre completo (solo letras) *</label>
+            <input class="form-control" formControlName="nombre" appOnlyLetters allowSymbols="-"
+              placeholder="Ej. Juan Pérez López" />
+            @if (form.get('nombre')?.touched && form.get('nombre')?.hasError('pattern')) {
+            <small class="text-danger">Solo se permiten letras y espacios (sin números).</small>
+            } @else if (form.get('nombre')?.touched && form.get('nombre')?.invalid) {
+            <small class="text-danger">Obligatorio (mínimo 3 caracteres).</small>
+            }
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label fw-semibold">Correo electrónico *</label>
+            <input type="email" class="form-control" formControlName="email" placeholder="ejemplo@gmail.com" />
+            @if (form.get('email')?.touched && form.get('email')?.invalid) {
+            <small class="text-danger">Ingresa un correo electrónico válido (necesario para recuperación).</small>
+            }
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label fw-semibold">Teléfono (10 dígitos) *</label>
+            <input type="tel" maxlength="10" inputmode="numeric" appOnlyNumbers class="form-control"
+              formControlName="telefono" placeholder="Ej. 7711234567" />
+            @if (form.get('telefono')?.touched && form.get('telefono')?.invalid) {
+            <small class="text-danger">Debe tener exactamente 10 dígitos numéricos (ej. 7711234567).</small>
+            }
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label fw-semibold">Usuario (letras/números sin espacios) *</label>
+            <input class="form-control" formControlName="usuario" placeholder="Ej. jperez" />
+            @if (form.get('usuario')?.touched && form.get('usuario')?.invalid) {
+            <small class="text-danger">Mínimo 3 caracteres (letras, números, guion o guion bajo).</small>
+            }
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label fw-semibold">
+              {{ editingId() ? 'Nueva contraseña (opcional, dejar vacío para no cambiar)' : 'Contraseña (mín. 8, letras + números) *' }}
+            </label>
+            <input type="password" class="form-control" formControlName="password" placeholder="••••••••" />
+            @if (form.get('password')?.touched && form.get('password')?.invalid) {
+            <small class="text-danger">Mínimo 8 caracteres combinando letras y números.</small>
+            }
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Rol *</label>
+            <select class="form-select" formControlName="rol">
+              <option value="Administrador">Administrador</option>
+              <option value="Apicultor de campo">Apicultor de campo</option>
+              <option value="Vendedor">Vendedor</option>
+            </select>
+          </div>
+
+          <div class="d-flex gap-2">
+            <button class="btn btn-warning btn-field flex-grow-1 text-dark" type="submit" [disabled]="form.invalid">
+              <i class="bi me-1" [class.bi-save]="editingId()" [class.bi-person-plus-fill]="!editingId()"></i>
+              {{ editingId() ? 'Actualizar Usuario' : 'Crear Usuario' }}
+            </button>
+            @if (editingId()) {
+              <button class="btn btn-outline-secondary btn-field" type="button" (click)="cancelar()">Cancelar</button>
+            }
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-8">
+    <div class="card">
+      <div class="card-header-formal">Usuarios del Sistema (DataTables)</div>
+      <div class="p-3 table-responsive">
+        <ng-container *appDtReload="items()">
+        <table class="table table-hover align-middle w-100" appDataTable>
+          <thead><tr><th>Nombre / Correo</th><th>Usuario / Teléfono</th><th>Rol</th><th>Estado</th><th class="text-end">Acción</th></tr></thead>
+          <tbody>
+            @for (u of items(); track u.id) {
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ u.nombre }}</div>
+                <small class="text-muted">{{ u.email || 'Sin correo' }}</small>
+              </td>
+              <td>
+                <code>{{ u.usuario }}</code>
+                <div class="small text-muted">{{ u.telefono || '—' }}</div>
+              </td>
+              <td><span class="badge bg-info text-dark">{{ u.rol }}</span></td>
+              <td><span class="badge" [class.bg-success]="u.estado === 'Activo'"
+                  [class.bg-secondary]="u.estado !== 'Activo'">{{ u.estado }}</span></td>
+              <td class="text-end text-nowrap">
+                <button class="btn btn-sm btn-outline-primary me-1" (click)="editar(u)" title="Editar usuario">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button class="btn btn-sm btn-outline-secondary" (click)="toggleEstado(u)">
+                  {{ u.estado === 'Activo' ? 'Desactivar' : 'Activar' }}
+                </button>
+              </td>
+            </tr>
+            }
+          </tbody>
+        </table>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+</div>

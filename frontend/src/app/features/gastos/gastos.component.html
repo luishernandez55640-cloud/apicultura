@@ -1,0 +1,127 @@
+    <div class="page-header">
+      <div>
+        <h3><i class="bi bi-wallet2 text-warning me-2"></i>Gastos Operativos</h3>
+        <p>Control de egresos de combustible, insumos, envases y jornaleros por apiario o empresa.</p>
+      </div>
+      <button type="button" class="btn btn-sm" [class.btn-warning]="!showForm()" [class.text-dark]="!showForm()" [class.btn-outline-secondary]="showForm()" (click)="showForm.set(!showForm())">
+        <i class="bi me-1" [class.bi-plus-lg]="!showForm()" [class.bi-arrows-angle-expand]="showForm()"></i>
+        {{ showForm() ? 'Expandir tabla' : '+ Registrar gasto' }}
+      </button>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-12 col-md-4">
+        <div class="card kpi-card p-3 h-100" style="border-left-color: #dc2626;">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="text-muted small fw-semibold">Total de Gastos</div>
+              <div class="fs-3 fw-bold text-danger mt-1">{{ kpis().total | currency:'MXN' }}</div>
+            </div>
+            <span class="kpi-icon-badge bg-danger-subtle text-danger"><i class="bi bi-wallet2"></i></span>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="card kpi-card p-3 h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="text-muted small fw-semibold">Categoría Principal</div>
+              <div class="fs-5 fw-bold text-dark mt-2">{{ kpis().topCategoria }}</div>
+            </div>
+            <span class="kpi-icon-badge bg-warning-subtle text-warning-emphasis"><i class="bi bi-pie-chart-fill"></i></span>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="card kpi-card p-3 h-100" style="border-left-color: #0f172a;">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="text-muted small fw-semibold">Movimientos Registrados</div>
+              <div class="fs-3 fw-bold text-dark mt-1">{{ kpis().count }}</div>
+            </div>
+            <span class="kpi-icon-badge bg-light text-dark border"><i class="bi bi-receipt"></i></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      @if (showForm()) {
+      <div class="col-12 col-lg-4">
+        <div class="card">
+          <div class="card-header-formal">{{ editingId() ? 'Editar Gasto' : 'Registrar Gasto' }}</div>
+          <div class="p-3">
+            <form [formGroup]="form" (ngSubmit)="guardar()">
+              <div class="mb-2">
+                <label class="form-label fw-semibold">Apiario asociado (opcional)</label>
+                <select class="form-select" formControlName="id_apiario">
+                  <option [ngValue]="null">Gasto general de la empresa</option>
+                  @for (a of apiarios(); track a.id) {
+                    <option [ngValue]="a.id">{{ a.nombre }}</option>
+                  }
+                </select>
+              </div>
+              <div class="mb-2"><label class="form-label fw-semibold">Concepto *</label><input class="form-control" formControlName="concepto" /></div>
+              <div class="mb-2">
+                <label class="form-label fw-semibold">Categoría *</label>
+                <select class="form-select" formControlName="categoria">
+                  <option value="Combustible">Combustible</option>
+                  <option value="Azúcar">Azúcar</option>
+                  <option value="Mantenimiento vehicular">Mantenimiento vehicular</option>
+                  <option value="Envases">Envases</option>
+                  <option value="Jornaleros">Jornaleros</option>
+                  <option value="Otros">Otros</option>
+                </select>
+              </div>
+              <div class="row g-2 mb-3">
+                <div class="col-6"><label class="form-label fw-semibold">Monto (MXN) *</label><input type="number" class="form-control" formControlName="monto" min="1" /></div>
+                <div class="col-6"><label class="form-label fw-semibold">Fecha *</label><input type="date" class="form-control" formControlName="fecha" /></div>
+              </div>
+              <div class="d-flex gap-2">
+                <button class="btn btn-warning btn-field flex-grow-1 text-dark" type="submit" [disabled]="form.invalid">
+                  <i class="bi bi-save me-1"></i>{{ editingId() ? 'Actualizar' : 'Registrar Gasto' }}
+                </button>
+                @if (editingId()) {
+                  <button class="btn btn-outline-secondary btn-field" type="button" (click)="cancelar()">Cancelar</button>
+                }
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+      }
+
+      <div class="col-12" [class.col-lg-8]="showForm()">
+        <div class="card">
+          <div class="card-header-formal">Bitácora de Gastos</div>
+          <div class="p-3 table-responsive">
+            <ng-container *appDtReload="items()">
+            <table class="table table-hover align-middle w-100" appDataTable>
+              <thead><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th class="text-end">Monto</th><th class="text-end">Acción</th></tr></thead>
+              <tbody>
+                @for (g of items(); track g.id) {
+                  <tr [class.row-editing]="editingId() === g.id">
+                    <td>{{ g.fecha }}</td>
+                    <td>
+                      <div class="fw-semibold">{{ g.concepto }}</div>
+                      <small class="text-muted">{{ g.apiario?.nombre || 'Gasto general' }}</small>
+                    </td>
+                    <td><span class="badge bg-secondary">{{ g.categoria }}</span></td>
+                    <td class="text-end fw-bold text-danger">{{ g.monto | currency:'MXN' }}</td>
+                    <td class="text-end text-nowrap">
+                      <button class="btn btn-sm btn-outline-primary me-1" (click)="editar(g)" title="Editar">
+                        <i class="bi bi-pencil"></i>
+                      </button>
+                      <button class="btn btn-sm btn-outline-danger" (click)="eliminar(g)" title="Eliminar">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+    </div>

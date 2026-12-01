@@ -1,0 +1,148 @@
+<div class="page-header">
+  <div>
+    <h3><i class="bi bi-heart-pulse-fill text-danger me-2"></i>Sanidad y Tratamientos (RF-03 / RN-02)</h3>
+    <p>Control de Varroa, PEC y Polilla, periodos de retiro SENASICA y alertas sanitarias automáticas.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <button class="btn btn-danger btn-sm" (click)="exportarPdf()">
+      <i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF SENASICA
+    </button>
+    <button class="btn btn-success btn-sm" (click)="exportarExcel()">
+      <i class="bi bi-file-earmark-excel-fill me-1"></i>Excel SENASICA
+    </button>
+  </div>
+</div>
+
+@if (alertas().length > 0) {
+  <div class="alert alert-danger mb-4">
+    <div class="fw-bold mb-1"><i class="bi bi-bell-fill me-2"></i>{{ alertas().length }} colmena(s) con alerta roja (&gt;30 días sin tratamiento contra Varroa):</div>
+    <ul class="mb-0 small">
+      @for (a of alertas(); track a.id_colmena) {
+        <li><strong>{{ a.apiario }} / {{ a.numero_colmena }}:</strong> {{ a.mensaje }}</li>
+      }
+    </ul>
+  </div>
+}
+
+<div class="row g-4">
+  <div class="col-12 col-lg-5">
+    <div class="card">
+      <div class="card-header-formal">{{ editingId() ? 'Editar Tratamiento' : 'Aplicar Tratamiento' }}</div>
+      <div class="p-3">
+        <form [formGroup]="form" (ngSubmit)="guardar()">
+          <div class="mb-2">
+            <label class="form-label fw-semibold">Colmena *</label>
+            <select class="form-select" formControlName="id_colmena">
+              <option [ngValue]="null">Seleccione colmena...</option>
+              @for (c of colmenas(); track c.id) {
+                <option [ngValue]="c.id">{{ c.apiario?.nombre }} - {{ c.numero_colmena }}</option>
+              }
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label fw-semibold">Enfermedad / Plaga *</label>
+            <select class="form-select" formControlName="enfermedad">
+              <option value="Varroa">Varroa</option>
+              <option value="Pequeño Escarabajo (PEC)">Pequeño Escarabajo (PEC - Aethina tumida)</option>
+              <option value="Polilla de la cera">Polilla de la cera</option>
+              <option value="Loque americana">Loque americana</option>
+              <option value="Loque europea">Loque europea</option>
+              <option value="Nosemosis">Nosemosis</option>
+            </select>
+          </div>
+          <div class="mb-2">
+            <div class="d-flex justify-content-between align-items-center">
+              <label class="form-label fw-semibold mb-1">Medicamento (del catálogo) *</label>
+              <a routerLink="/medicamentos" class="small text-decoration-none">+ Administrar catálogo</a>
+            </div>
+            <select class="form-select" formControlName="medicamento" (change)="onMedicamentoChange()">
+              <option value="">Seleccione medicamento registrado...</option>
+              @for (m of medicamentos(); track m.id) {
+                <option [value]="m.nombre">{{ m.nombre }} ({{ m.dias_retiro }} días retiro)</option>
+              }
+            </select>
+            @if (medicamentoSeleccionado()) {
+              <div class="alert alert-light border py-1 px-2 small mt-2 mb-0">
+                <div><strong>Principio activo:</strong> {{ medicamentoSeleccionado()!.principio_activo }}</div>
+                <div><strong>Dosis:</strong> {{ medicamentoSeleccionado()!.dosis_recomendada }}</div>
+                <div><strong>Retiro SENASICA:</strong> {{ medicamentoSeleccionado()!.dias_retiro }} días (calculado automáticamente)</div>
+              </div>
+            }
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label fw-semibold">Fecha aplicación *</label>
+              <input type="date" class="form-control" formControlName="fecha_aplicacion" (change)="recalcularFechaRetiro()" />
+              @if (form.get('fecha_aplicacion')?.hasError('fechaFutura')) {
+                <small class="text-danger">No puede ser fecha futura.</small>
+              }
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold">Fecha retiro *</label>
+              <input type="date" class="form-control" formControlName="fecha_retiro" />
+            </div>
+          </div>
+          @if (form.hasError('fechaRetiroInvalida')) {
+            <div class="small text-danger mb-2">La fecha de retiro debe ser igual o posterior a la fecha de aplicación.</div>
+          }
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Observaciones (opcional)</label>
+            <textarea class="form-control" rows="2" formControlName="observaciones"></textarea>
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-danger btn-field flex-grow-1" type="submit" [disabled]="form.invalid">
+              <i class="bi bi-shield-plus me-1"></i>{{ editingId() ? 'Actualizar' : 'Registrar Tratamiento' }}
+            </button>
+            @if (editingId()) {
+              <button class="btn btn-outline-secondary btn-field" type="button" (click)="cancelar()">Cancelar</button>
+            }
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-7">
+    <div class="card">
+      <div class="card-header-formal d-flex justify-content-between align-items-center">
+        <span>Historial Sanitario (DataTables)</span>
+        <span class="badge bg-dark">{{ tratamientos().length }} registros</span>
+      </div>
+      <div class="p-3 table-responsive">
+        <ng-container *appDtReload="tratamientos()">
+          <table class="table table-hover align-middle w-100" appDataTable>
+            <thead>
+              <tr>
+                <th>Colmena</th>
+                <th>Enfermedad</th>
+                <th>Medicamento</th>
+                <th>Aplicación / Retiro</th>
+                <th class="text-end">Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (t of tratamientos(); track t.id) {
+                <tr>
+                  <td class="fw-semibold">{{ t.colmena?.numero_colmena }} <small class="text-muted">({{ t.colmena?.apiario?.nombre }})</small></td>
+                  <td><span class="badge bg-warning text-dark">{{ t.enfermedad }}</span></td>
+                  <td>{{ t.medicamento }}</td>
+                  <td class="small">{{ t.fecha_aplicacion }} → {{ t.fecha_retiro }}</td>
+                  <td class="text-end text-nowrap">
+                    <button class="btn btn-sm btn-outline-primary me-1" (click)="editar(t)" title="Editar">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+                    @if (auth.hasRole(['Administrador'])) {
+                      <button class="btn btn-sm btn-outline-danger" (click)="eliminar(t)" title="Eliminar">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+</div>

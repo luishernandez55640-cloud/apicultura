@@ -1,0 +1,172 @@
+    <div class="page-header">
+      <div>
+        <h3><i class="bi bi-droplet-fill text-warning me-2"></i>Cosechas y Producción</h3>
+        <p>Registro de extracciones por lote, control de humedad y análisis comparativo por temporada.</p>
+      </div>
+      <div class="d-flex gap-2">
+        <button class="btn btn-danger btn-sm" (click)="exportarPdf()">
+          <i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF
+        </button>
+        <button class="btn btn-success btn-sm" (click)="exportarExcel()">
+          <i class="bi bi-file-earmark-excel-fill me-1"></i>Excel
+        </button>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-12 col-md-4">
+        <div class="card kpi-card p-3 h-100" style="border-left-color: #2563eb;">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="text-muted small fw-semibold">Total Cosechado</div>
+              <div class="fs-3 fw-bold text-primary mt-1">{{ kpis().totalKg | formatoKg }}</div>
+            </div>
+            <span class="kpi-icon-badge bg-primary-subtle text-primary"><i class="bi bi-droplet-fill"></i></span>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="card kpi-card p-3 h-100" style="border-left-color: #059669;">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="text-muted small fw-semibold">Humedad Promedio</div>
+              <div class="fs-3 fw-bold text-success mt-1">{{ kpis().humedadProm !== null ? (kpis().humedadProm | number:'1.1-1') + '%' : '—' }}</div>
+            </div>
+            <span class="kpi-icon-badge bg-success-subtle text-success"><i class="bi bi-moisture"></i></span>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="card kpi-card p-3 h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="text-muted small fw-semibold">Extracciones Registradas</div>
+              <div class="fs-3 fw-bold text-dark mt-1">{{ kpis().count }}</div>
+            </div>
+            <span class="kpi-icon-badge bg-warning-subtle text-warning-emphasis"><i class="bi bi-journal-check"></i></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-4">
+      <div class="card-header-formal">Rendimiento Comparativo por Apiario y Temporada</div>
+      <div class="p-3" style="height: 260px;">
+        <canvas #chartCanvas></canvas>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-12 col-lg-4">
+        <div class="card">
+          <div class="card-header-formal">Registrar Extracción</div>
+          <div class="p-3">
+            <form [formGroup]="form" (ngSubmit)="guardar()">
+              <div class="mb-2">
+                <label class="form-label fw-semibold">Apiario de origen *</label>
+                <select class="form-select" formControlName="id_apiario">
+                  <option [ngValue]="null">Seleccione apiario...</option>
+                  @for (a of apiarios(); track a.id) { <option [ngValue]="a.id">{{ a.nombre }}</option> }
+                </select>
+              </div>
+              <div class="row g-2 mb-2">
+                <div class="col-6">
+                  <label class="form-label fw-semibold">Fecha *</label>
+                  <input type="date" class="form-control" formControlName="fecha" />
+                </div>
+                <div class="col-6">
+                  <label class="form-label fw-semibold">Producto *</label>
+                  <select class="form-select" formControlName="producto">
+                    <option value="Miel">Miel</option>
+                    <option value="Polen">Polen</option>
+                    <option value="Propóleo">Propóleo</option>
+                    <option value="Jalea Real">Jalea Real</option>
+                  </select>
+                </div>
+              </div>
+              <div class="row g-2 mb-2">
+                <div class="col-6">
+                  <label class="form-label fw-semibold">Kilos (&gt; 0) *</label>
+                  <input type="number" class="form-control" formControlName="cantidad_kg" min="0.1" step="0.1" />
+                </div>
+                <div class="col-6">
+                  <label class="form-label fw-semibold">Humedad % (opcional)</label>
+                  <input type="number" class="form-control" formControlName="porcentaje_humedad" min="10" max="30" step="0.1" placeholder="18.5" />
+                </div>
+              </div>
+              @if ((form.get('porcentaje_humedad')?.value ?? 0) > 19.5) {
+                <div class="alert alert-warning py-1 px-2 small mb-2">
+                  <i class="bi bi-exclamation-triangle-fill me-1"></i>Humedad alta (&gt;19.5%): riesgo de fermentación en clima húmedo.
+                </div>
+              }
+              <div class="row g-2 mb-2">
+                <div class="col-6">
+                  <label class="form-label fw-semibold">Temporada *</label>
+                  <input class="form-control" formControlName="temporada" placeholder="Cítricos 2026" />
+                </div>
+                <div class="col-6">
+                  <label class="form-label fw-semibold">Origen floral (opcional)</label>
+                  <select class="form-select" formControlName="origen_floral">
+                    <option value="Azahar de naranja / cítricos">Azahar / Cítricos</option>
+                    <option value="Chaca / Palo mulato">Chaca / Palo mulato</option>
+                    <option value="Acahual">Acahual</option>
+                    <option value="Jobo">Jobo</option>
+                    <option value="Multiflora Huasteca">Multiflora Huasteca</option>
+                  </select>
+                </div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Lote / Tambo (opcional)</label>
+                <input class="form-control" formControlName="lote" placeholder="Auto-generado si se deja vacío" />
+              </div>
+              <button class="btn btn-warning btn-field w-100 text-dark" type="submit" [disabled]="form.invalid">
+                <i class="bi bi-save me-1"></i>Registrar Cosecha
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-8">
+        <div class="card">
+          <div class="card-header-formal">Extracciones Registradas (DataTables)</div>
+          <div class="p-3 table-responsive">
+            <ng-container *appDtReload="cosechas()">
+            <table class="table table-hover align-middle w-100" appDataTable>
+              <thead><tr><th>Fecha</th><th>Apiario / Lote</th><th>Producto / Flora</th><th>Humedad</th><th class="text-end">Kilos</th>@if (auth.hasRole(['Administrador'])) { <th class="text-end">Acción</th> }</tr></thead>
+              <tbody>
+                @for (c of cosechas(); track c.id) {
+                  <tr>
+                    <td>{{ c.fecha }}</td>
+                    <td>
+                      <div class="fw-semibold">{{ c.apiario?.nombre }}</div>
+                      <small class="text-muted">{{ c.lote || c.temporada }}</small>
+                    </td>
+                    <td>
+                      <span class="badge bg-warning text-dark">{{ c.producto }}</span>
+                      @if (c.origen_floral) { <div class="small text-muted">{{ c.origen_floral }}</div> }
+                    </td>
+                    <td>
+                      @if (c.porcentaje_humedad) {
+                        <span class="badge" [class.bg-danger]="c.porcentaje_humedad > 19.5" [class.bg-success]="c.porcentaje_humedad <= 19.5">
+                          {{ c.porcentaje_humedad }}%
+                        </span>
+                      } @else { <span class="text-muted small">—</span> }
+                    </td>
+                    <td class="text-end fw-bold">{{ c.cantidad_kg | formatoKg }}</td>
+                    @if (auth.hasRole(['Administrador'])) {
+                      <td class="text-end">
+                        <button class="btn btn-sm btn-outline-danger" (click)="eliminar(c)" title="Anular cosecha y revertir stock">
+                          <i class="bi bi-arrow-counterclockwise"></i>
+                        </button>
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+    </div>

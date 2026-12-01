@@ -1,0 +1,575 @@
+<div class="page-header">
+  <div>
+    <h3><i class="bi bi-cart-check-fill text-warning me-2"></i>Punto de Venta y Cobro en Tiempo Real</h3>
+    <p>Terminal ágil para cobros en caja, transferencias multibanco SPEI, pasarela en línea con confirmación en vivo y CFDI 4.0.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <button type="button" class="btn btn-warning btn-sm text-dark fw-semibold" (click)="abrirCorteDeCaja()">
+      <i class="bi bi-calculator-fill me-1"></i>Corte de Caja Hoy
+    </button>
+    <button type="button" class="btn btn-outline-dark btn-sm" (click)="mostrarBancos.set(!mostrarBancos())">
+      <i class="bi bi-bank2 me-1 text-warning"></i>Bancos ({{ pagosConfig()?.cuentas_bancarias?.length || 0 }})
+    </button>
+    <button class="btn btn-danger btn-sm" (click)="exportar('pdf/ventas', 'reporte_ventas.pdf')">
+      <i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF
+    </button>
+    <button class="btn btn-success btn-sm" (click)="exportar('excel/ventas', 'reporte_ventas.xlsx')">
+      <i class="bi bi-file-earmark-excel-fill me-1"></i>Excel
+    </button>
+  </div>
+</div>
+
+<!-- Selector de 2 Pestañas Principales (estilo Square / Shopify POS) -->
+<div class="pos-tabs mb-4">
+  <button type="button" class="pos-tab" [class.active]="activeTab() === 'pos'" (click)="activeTab.set('pos')">
+    <i class="bi bi-grid-3x3-gap-fill me-2"></i>Terminal de Cobro (POS)
+  </button>
+  <button type="button" class="pos-tab" [class.active]="activeTab() === 'historial'" (click)="activeTab.set('historial')">
+    <i class="bi bi-clock-history me-2"></i>Historial y Cobranza
+    <span class="badge bg-dark ms-2">{{ kpis().count }}</span>
+  </button>
+</div>
+
+<!-- Panel Colapsable de Cuentas Bancarias Oficiales -->
+@if (mostrarBancos() && pagosConfig()) {
+  <div class="card mb-4 border-warning border-opacity-50">
+    <div class="card-header-formal d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <span><i class="bi bi-bank2 text-warning me-1"></i>Cuentas Bancarias Oficiales (Multi-Banco SPEI Banxico)</span>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <a [href]="pagosConfig()!.spei.cep_url" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-dark">
+          <i class="bi bi-patch-check me-1"></i>Validar CEP Banxico
+        </a>
+        @if (auth.hasRole(['Administrador'])) {
+          <button type="button" class="btn btn-sm btn-warning text-dark" (click)="agregarCuentaBancaria()">
+            <i class="bi bi-plus-circle me-1"></i>Agregar Banco
+          </button>
+        }
+        <span class="badge" [class.bg-success]="pagosConfig()!.mercadopago.activo" [class.bg-secondary]="!pagosConfig()!.mercadopago.activo">
+          <i class="bi bi-credit-card-2-front me-1"></i>
+          Mercado Pago: {{ pagosConfig()!.mercadopago.activo ? (pagosConfig()!.mercadopago.sandbox ? 'Sandbox' : 'Producción') : 'Token .env' }}
+        </span>
+      </div>
+    </div>
+    <div class="p-3 row g-2">
+      @for (cb of pagosConfig()!.cuentas_bancarias; track cb.id) {
+        <div class="col-12 col-md-4">
+          <div class="p-2 bg-light rounded border h-100 d-flex flex-column justify-content-between">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <span class="fw-bold">{{ cb.banco }}</span>
+                @if (cb.principal) { <span class="badge bg-warning text-dark ms-1">Principal</span> }
+              </div>
+              @if (auth.hasRole(['Administrador']) && pagosConfig()!.cuentas_bancarias.length > 1) {
+                <button type="button" class="btn btn-sm btn-link text-danger p-0" (click)="eliminarCuentaBancaria(cb.id, cb.banco)" title="Eliminar cuenta">
+                  <i class="bi bi-trash"></i>
+                </button>
+              }
+            </div>
+            <div class="small text-muted text-truncate">{{ cb.titular }}</div>
+            <div class="d-flex justify-content-between align-items-center mt-1">
+              <code class="small">{{ cb.clabe }}</code>
+              <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" (click)="copiarTexto(cb.clabe, 'CLABE ' + cb.banco)">
+                <i class="bi bi-clipboard"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+}
+
+<!-- PESTAÑA 1: TERMINAL DE COBRO (POS A PANTALLA COMPLETA) -->
+@if (activeTab() === 'pos') {
+  <div class="row g-4">
+    <!-- Catálogo Visual (Izquierda 66%) -->
+    <div class="col-12 col-xl-8">
+      <div class="card h-100">
+        <div class="card-header-formal d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div class="d-flex flex-wrap gap-1">
+            @for (cat of ['Todas', 'Producto Terminado', 'Insumo', 'Material']; track cat) {
+              <button
+                type="button"
+                class="btn btn-sm"
+                [class.btn-dark]="categoriaPos() === cat"
+                [class.btn-outline-secondary]="categoriaPos() !== cat"
+                (click)="categoriaPos.set($any(cat))"
+              >
+                {{ cat === 'Producto Terminado' ? 'Miel y Productos' : cat }}
+              </button>
+            }
+          </div>
+          <div class="input-group input-group-sm" style="max-width: 240px;">
+            <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+            <input
+              type="search"
+              class="form-control"
+              [ngModel]="busquedaProducto()"
+              (ngModelChange)="busquedaProducto.set($event)"
+              placeholder="Buscar producto..."
+            />
+          </div>
+        </div>
+
+        <div class="p-3">
+          <div class="pos-catalog-grid">
+            @for (prod of productosCatalogoPos(); track prod.id) {
+              <button
+                type="button"
+                class="pos-catalog-card"
+                [class.out-of-stock]="(prod.inventario?.cantidad_disponible ?? 0) <= 0"
+                (click)="agregarDesdePos(prod)"
+              >
+                <div class="d-flex justify-content-between align-items-start w-100 gap-2">
+                  <span class="badge bg-light text-secondary border" style="font-size: 0.68rem;">{{ prod.categoria }}</span>
+                  <span
+                    class="badge"
+                    [class.bg-success-subtle]="(prod.inventario?.cantidad_disponible ?? 0) > 5"
+                    [class.text-success]="(prod.inventario?.cantidad_disponible ?? 0) > 5"
+                    [class.bg-danger-subtle]="(prod.inventario?.cantidad_disponible ?? 0) <= 5"
+                    [class.text-danger]="(prod.inventario?.cantidad_disponible ?? 0) <= 5"
+                  >
+                    {{ prod.inventario?.cantidad_disponible ?? 0 }} {{ prod.unidad_medida }}
+                  </span>
+                </div>
+                <div class="fw-bold text-dark mt-2">{{ prod.nombre }}</div>
+                <div class="d-flex justify-content-between align-items-center w-100 mt-3 pt-2 border-top">
+                  <span class="fs-5 fw-bold text-success">{{ prod.precio_referencia | currency:'MXN' }}</span>
+                  <span class="btn btn-sm btn-warning text-dark py-0 px-2"><i class="bi bi-plus-lg"></i></span>
+                </div>
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ticket / Carrito Fijo (Derecha 33%) -->
+    <div class="col-12 col-xl-4">
+      <div class="card pos-ticket-sticky">
+        <div class="card-header-formal d-flex justify-content-between align-items-center">
+          <span><i class="bi bi-bag-check-fill text-warning me-2"></i>Ticket Actual</span>
+          <button type="button" class="btn btn-sm btn-link text-muted text-decoration-none p-0" (click)="vaciarCarrito()">
+            Limpiar
+          </button>
+        </div>
+
+        <div class="p-3" [formGroup]="form">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small mb-1">Cliente *</label>
+            <select class="form-select form-select-sm" formControlName="id_cliente">
+              <option [ngValue]="null">Seleccione cliente...</option>
+              @for (c of clientes(); track c.id) {
+                <option [ngValue]="c.id">{{ c.nombre }} ({{ c.tipo_cliente }})</option>
+              }
+            </select>
+          </div>
+
+          <div formArrayName="productos" class="d-flex flex-column gap-2 mb-3" style="max-height: 280px; overflow-y: auto;">
+            @for (item of productosArray.controls; track $index) {
+              @if (item.get('id')?.value) {
+                <div [formGroupName]="$index" class="pos-cart-row">
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fw-semibold small text-dark text-truncate">{{ nombreProducto(item.get('id')?.value) }}</span>
+                    <strong class="small text-success">
+                      {{ (item.get('cantidad')?.value || 0) * (item.get('precio_unitario')?.value || 0) | currency:'MXN' }}
+                    </strong>
+                  </div>
+                  <div class="row g-2 align-items-center">
+                    <div class="col-6">
+                      <div class="input-group input-group-sm">
+                        <button type="button" class="btn btn-outline-secondary" (click)="ajustarCantidad($index, -1)">−</button>
+                        <input type="number" class="form-control text-center" formControlName="cantidad" min="0.5" step="0.5" />
+                        <button type="button" class="btn btn-outline-secondary" (click)="ajustarCantidad($index, 1)">+</button>
+                      </div>
+                    </div>
+                    <div class="col-4">
+                      <input type="number" class="form-control form-control-sm" formControlName="precio_unitario" min="1" step="0.5" />
+                    </div>
+                    <div class="col-2 text-end">
+                      <button type="button" class="btn btn-sm btn-link text-danger p-0" (click)="ajustarCantidad($index, -9999)">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              }
+            }
+            @if (totalEstimado() === 0) {
+              <div class="empty-state-box py-4">
+                <i class="bi bi-cart3"></i>
+                <div class="small fw-semibold">Carrito vacío</div>
+                <div class="small">Toca cualquier producto del catálogo para agregarlo.</div>
+              </div>
+            }
+          </div>
+
+          <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" formControlName="requiere_factura" id="facturaPosCheck" />
+            <label class="form-check-label small fw-semibold" for="facturaPosCheck">
+              <i class="bi bi-receipt text-warning me-1"></i>Requiere Factura SAT CFDI 4.0 (opcional)
+            </label>
+          </div>
+
+          <div class="p-3 bg-light rounded border mb-3">
+            <div class="d-flex justify-content-between small text-muted mb-1">
+              <span>Subtotal</span>
+              <span>{{ totalEstimado() | currency:'MXN' }}</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+              <span class="fw-bold">TOTAL A COBRAR</span>
+              <span class="fs-3 fw-bold text-success">{{ totalEstimado() | currency:'MXN' }}</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="btn btn-success btn-field w-100 fs-6 fw-bold"
+            [disabled]="!carritoValido()"
+            (click)="abrirModalCobro()"
+          >
+            Cobrar {{ totalEstimado() | currency:'MXN' }} <i class="bi bi-arrow-right ms-1"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- PESTAÑA 2: HISTORIAL DE PEDIDOS Y COBRANZA (100% ANCHO) -->
+@if (activeTab() === 'historial') {
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+      <div class="card kpi-card p-3 h-100" style="border-left-color: #059669;">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="text-muted small fw-semibold">Cobrado (Pagado)</div>
+            <div class="fs-4 fw-bold text-success mt-1">{{ kpis().cobrado | currency:'MXN' }}</div>
+          </div>
+          <span class="kpi-icon-badge bg-success-subtle text-success"><i class="bi bi-check-circle-fill"></i></span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-3">
+      <div class="card kpi-card p-3 h-100" style="border-left-color: #d97706;">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="text-muted small fw-semibold">Por Cobrar (Pendiente)</div>
+            <div class="fs-4 fw-bold text-warning-emphasis mt-1">{{ kpis().pendiente | currency:'MXN' }}</div>
+          </div>
+          <span class="kpi-icon-badge bg-warning-subtle text-warning-emphasis"><i class="bi bi-clock-history"></i></span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-3">
+      <div class="card kpi-card p-3 h-100" style="border-left-color: #2563eb;">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="text-muted small fw-semibold">Ticket Promedio</div>
+            <div class="fs-4 fw-bold text-primary mt-1">{{ kpis().ticketPromedio | currency:'MXN' }}</div>
+          </div>
+          <span class="kpi-icon-badge bg-primary-subtle text-primary"><i class="bi bi-receipt-cutoff"></i></span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-xl-3">
+      <div class="card kpi-card p-3 h-100" style="border-left-color: #0f172a;">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="text-muted small fw-semibold">Pedidos Registrados</div>
+            <div class="fs-4 fw-bold text-dark mt-1">{{ kpis().count }}</div>
+          </div>
+          <span class="kpi-icon-badge bg-light text-dark border"><i class="bi bi-bag-check-fill"></i></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header-formal d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <span><i class="bi bi-clock-history text-warning me-2"></i>Historial Completo de Pedidos y Cobranza</span>
+      <div class="d-flex gap-2">
+        <select class="form-select form-select-sm w-auto" [(ngModel)]="filtroMetodo" (change)="cargarVentas()">
+          <option value="">Todos los métodos</option>
+          <option value="Efectivo">Efectivo</option>
+          <option value="Transferencia bancaria">SPEI</option>
+          <option value="Tarjeta de crédito/débito">Tarjeta</option>
+          <option value="PayPal">PayPal</option>
+          <option value="OXXO / Depósito">OXXO</option>
+        </select>
+        <select class="form-select form-select-sm w-auto" [(ngModel)]="filtroEstado" (change)="cargarVentas()">
+          <option value="">Todos los estados</option>
+          <option value="Pagado">Pagado</option>
+          <option value="Pendiente">Pendiente</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="p-3 table-responsive">
+      <ng-container *appDtReload="ventas()">
+        <table class="table table-hover align-middle w-100" appDataTable>
+          <thead>
+            <tr><th>Pedido</th><th>Cliente</th><th>Pago / Banco</th><th class="text-end">Total</th><th>Estado</th><th class="text-end">Acciones</th></tr>
+          </thead>
+          <tbody>
+            @for (v of ventas(); track v.id) {
+              <tr>
+                <td>
+                  <div class="fw-bold">#{{ v.id }}</div>
+                  <small class="text-muted">{{ v.fecha }}</small>
+                </td>
+                <td class="fw-semibold">{{ v.cliente?.nombre }}</td>
+                <td>
+                  <span class="badge bg-light text-dark border">{{ v.metodo_pago || 'Efectivo' }}</span>
+                  @if (v.cuenta_bancaria) {
+                    <div class="small text-primary fw-semibold">{{ v.cuenta_bancaria.banco }}</div>
+                  }
+                  @if (v.referencia_pago) {
+                    <div class="small text-muted">Ref: {{ v.referencia_pago }}</div>
+                  }
+                  @if (v.metodo_pago === 'Efectivo' && v.monto_recibido) {
+                    <div class="small text-muted">Rec: {{ v.monto_recibido | currency:'MXN' }} · Camb: {{ v.cambio | currency:'MXN' }}</div>
+                  }
+                </td>
+                <td class="text-end fw-bold">{{ v.total | currency:'MXN' }}</td>
+                <td>
+                  <span class="badge" [class.bg-success]="v.estado_pagos === 'Pagado'" [class.bg-warning]="v.estado_pagos === 'Pendiente'" [class.text-dark]="v.estado_pagos === 'Pendiente'">
+                    {{ v.estado_pagos }}
+                  </span>
+                  @if (v.metodo_pago_sat) {
+                    <div class="small text-muted">{{ v.metodo_pago_sat }} · {{ v.forma_pago_sat }}</div>
+                  }
+                </td>
+                <td class="text-end text-nowrap">
+                  <button class="btn btn-sm btn-outline-success me-1" (click)="compartirWhatsApp(v)" title="Enviar por WhatsApp">
+                    <i class="bi bi-whatsapp"></i>
+                  </button>
+                  <button class="btn btn-sm btn-outline-secondary me-1" (click)="descargarComprobante(v)" title="Ticket / Pre-Factura PDF">
+                    <i class="bi bi-receipt"></i>
+                  </button>
+                  <button class="btn btn-sm btn-outline-dark me-1" (click)="verFichaSpei(v)" title="Ficha Bancaria SPEI PDF">
+                    <i class="bi bi-bank"></i>
+                  </button>
+                  @if (v.estado_pagos === 'Pendiente') {
+                    <button class="btn btn-sm btn-outline-primary me-1" (click)="cobrarEnLinea(v)" title="Cobro en Línea en Tiempo Real">
+                      <i class="bi bi-credit-card-2-front"></i>
+                    </button>
+                    <button class="btn btn-sm btn-success me-1" (click)="marcarPagada(v.id)" title="Confirmar pago recibido">
+                      <i class="bi bi-check-lg"></i>
+                    </button>
+                  }
+                  @if (auth.hasRole(['Administrador'])) {
+                    <button class="btn btn-sm btn-outline-danger" (click)="anular(v)" title="Anular venta y devolver stock">
+                      <i class="bi bi-arrow-counterclockwise"></i>
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </ng-container>
+    </div>
+  </div>
+}
+
+<!-- MODAL DE COBRO EN TIEMPO REAL (ESTILO SQUARE / MERCADO PAGO POINT) -->
+@if (checkoutModalOpen()) {
+  <div class="pos-modal-backdrop" (click)="cerrarModalCobro()">
+    <div class="pos-modal-dialog shadow-lg" (click)="$event.stopPropagation()">
+      <div class="pos-modal-header">
+        <div>
+          <div class="small text-muted fw-semibold text-uppercase">Terminal de Cobro en Tiempo Real</div>
+          <h5 class="fw-bold mb-0">{{ clienteSeleccionadoNombre() }}</h5>
+        </div>
+        <button type="button" class="btn-close" (click)="cerrarModalCobro()"></button>
+      </div>
+
+      <div class="pos-modal-body">
+        @if (!monitorVenta()) {
+          <!-- FASE 1: ELEGIR MÉTODO Y PROCESAR COBRO -->
+          <div class="text-center p-3 bg-light rounded border mb-3">
+            <div class="small text-muted">Total a cobrar</div>
+            <div class="display-6 fw-bold text-success">{{ totalEstimado() | currency:'MXN' }}</div>
+          </div>
+
+          <div class="pos-payment-grid mb-3">
+            @for (m of metodosPago; track m.value) {
+              <button
+                type="button"
+                class="pos-pay-tile"
+                [class.active]="form.get('metodo_pago')?.value === m.value"
+                (click)="seleccionarMetodo(m.value)"
+              >
+                <i class="bi" [class]="m.icon"></i>
+                <span>{{ m.label }}</span>
+              </button>
+            }
+          </div>
+
+          <div [formGroup]="form">
+            @if (form.get('metodo_pago')?.value === 'Efectivo') {
+              <div class="p-3 bg-light rounded border mb-3">
+                <div class="d-flex flex-wrap gap-1 mb-2">
+                  <button type="button" class="btn btn-xs btn-outline-success" (click)="fijarEfectivo(totalEstimado())">Exacto</button>
+                  <button type="button" class="btn btn-xs btn-outline-secondary" (click)="sumarBillete(100)">+$100</button>
+                  <button type="button" class="btn btn-xs btn-outline-secondary" (click)="sumarBillete(200)">+$200</button>
+                  <button type="button" class="btn btn-xs btn-outline-secondary" (click)="sumarBillete(500)">+$500</button>
+                  <button type="button" class="btn btn-xs btn-outline-secondary" (click)="sumarBillete(1000)">+$1,000</button>
+                </div>
+                <div class="row g-2 align-items-center">
+                  <div class="col-6">
+                    <label class="form-label small fw-semibold mb-1">Efectivo recibido (MXN)</label>
+                    <input type="number" class="form-control" formControlName="monto_recibido" min="0" step="0.5" placeholder="Ej. 500" />
+                  </div>
+                  <div class="col-6 text-end">
+                    <div class="small text-muted">Cambio a entregar</div>
+                    <div class="fs-3 fw-bold text-primary">{{ cambioEstimado() | currency:'MXN' }}</div>
+                  </div>
+                </div>
+                @if (efectivoInsuficiente()) {
+                  <small class="text-danger d-block mt-1">El efectivo recibido es menor al total.</small>
+                }
+                @if (totalEstimado() > 2000) {
+                  <div class="alert alert-warning py-1 px-2 small mb-0 mt-2">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                    <strong>SAT Art. 27 LISR:</strong> Pagos en efectivo &gt; $2,000 MXN no son deducibles.
+                  </div>
+                }
+              </div>
+
+              <button
+                type="button"
+                class="btn btn-success btn-field w-100 fw-bold"
+                [disabled]="form.invalid || efectivoInsuficiente() || procesandoCobro()"
+                (click)="confirmarCobro(false)"
+              >
+                @if (procesandoCobro()) { <span class="spinner-border spinner-border-sm me-2"></span> }
+                Confirmar Cobro en Efectivo
+              </button>
+            } @else if (form.get('metodo_pago')?.value === 'Tarjeta de crédito/débito') {
+              <div class="btn-group w-100 mb-3">
+                <button type="button" class="btn btn-sm" [class.btn-dark]="tarjetaModo() === 'terminal'" [class.btn-outline-dark]="tarjetaModo() !== 'terminal'" (click)="tarjetaModo.set('terminal'); form.patchValue({ estado_pagos: 'Pagado' })">
+                  <i class="bi bi-credit-card me-1"></i>Terminal Física (Clip / Point / Banco)
+                </button>
+                <button type="button" class="btn btn-sm" [class.btn-primary]="tarjetaModo() === 'online'" [class.btn-outline-primary]="tarjetaModo() !== 'online'" (click)="tarjetaModo.set('online')">
+                  <i class="bi bi-globe me-1"></i>Cobro en Línea (Mercado Pago)
+                </button>
+              </div>
+
+              @if (tarjetaModo() === 'terminal') {
+                <div class="mb-3">
+                  <label class="form-label fw-semibold small">Número de autorización / Voucher *</label>
+                  <input class="form-control" formControlName="referencia_pago" placeholder="Ej. AUTH-482910" />
+                </div>
+                <button type="button" class="btn btn-success btn-field w-100 fw-bold" [disabled]="form.invalid || procesandoCobro()" (click)="confirmarCobro(false)">
+                  Confirmar Pago con Terminal
+                </button>
+              } @else {
+                <div class="alert alert-info small mb-3">
+                  <i class="bi bi-lightning-charge-fill me-1"></i>
+                  Genera el <strong>Link Oficial de Mercado Pago</strong> (acepta tarjetas de todos los bancos, OXXO y SPEI) y activa el <strong>monitor automático</strong> hasta confirmar el pago en vivo.
+                </div>
+                <button type="button" class="btn btn-primary btn-field w-100 fw-bold" [disabled]="procesandoCobro()" (click)="confirmarCobro(true)">
+                  @if (procesandoCobro()) { <span class="spinner-border spinner-border-sm me-2"></span> }
+                  Generar Link de Cobro en Tiempo Real
+                </button>
+              }
+            } @else {
+              <!-- SPEI / OXXO / PayPal -->
+              @if (form.get('metodo_pago')?.value === 'Transferencia bancaria' || form.get('metodo_pago')?.value === 'OXXO / Depósito') {
+                <div class="mb-2">
+                  <label class="form-label fw-semibold small">Banco receptor oficial</label>
+                  <select class="form-select form-select-sm" formControlName="id_cuenta_bancaria">
+                    @for (cb of pagosConfig()?.cuentas_bancarias || []; track cb.id) {
+                      <option [ngValue]="cb.id">{{ cb.banco }} — CLABE {{ cb.clabe }}</option>
+                    }
+                  </select>
+                </div>
+                @if (cuentaSeleccionada()) {
+                  <div class="p-2 bg-light rounded border small mb-2 d-flex justify-content-between align-items-center">
+                    <span><strong>CLABE {{ cuentaSeleccionada()!.banco }}:</strong> <code>{{ cuentaSeleccionada()!.clabe }}</code></span>
+                    <button type="button" class="btn btn-xs btn-outline-secondary" (click)="copiarTexto(cuentaSeleccionada()!.clabe, 'CLABE')">Copiar</button>
+                  </div>
+                }
+              }
+
+              <div class="mb-2">
+                <label class="form-label fw-semibold small">Estado del cobro</label>
+                <select class="form-select form-select-sm" formControlName="estado_pagos">
+                  <option value="Pendiente">Pendiente (enviar ficha / esperar transferencia)</option>
+                  <option value="Pagado">Pagado (ya tengo la clave de rastreo / comprobante)</option>
+                </select>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label fw-semibold small">Clave de rastreo / Folio (obligatorio si ya está Pagado)</label>
+                <input class="form-control form-control-sm" formControlName="referencia_pago" placeholder="Ej. SPEI-20261130-88991" />
+              </div>
+
+              <button type="button" class="btn btn-success btn-field w-100 fw-bold" [disabled]="form.invalid || procesandoCobro()" (click)="confirmarCobro(false)">
+                @if (procesandoCobro()) { <span class="spinner-border spinner-border-sm me-2"></span> }
+                {{ form.get('estado_pagos')?.value === 'Pagado' ? 'Confirmar Pago Recibido' : 'Crear Pedido y Emitir Ficha SPEI' }}
+              </button>
+            }
+          </div>
+        } @else {
+          <!-- FASE 2: CONFIRMACIÓN Y MONITOR BANCARIO EN TIEMPO REAL -->
+          <div class="text-center py-2">
+            @if (monitorPagado()) {
+              <div class="display-4 text-success mb-2"><i class="bi bi-check-circle-fill"></i></div>
+              <h4 class="fw-bold text-success mb-1">¡Pago Aprobado!</h4>
+              <p class="small text-muted mb-2">Pedido <strong>#{{ monitorVenta()!.id }}</strong> · Total <strong>{{ monitorVenta()!.total | currency:'MXN' }}</strong></p>
+              @if (monitorVenta()!.metodo_pago === 'Efectivo' && monitorVenta()!.monto_recibido != null) {
+                <div class="p-2 bg-primary-subtle text-primary rounded mb-3">
+                  <div class="small">Cambio a entregar:</div>
+                  <div class="fs-3 fw-bold">{{ monitorVenta()!.cambio | currency:'MXN' }}</div>
+                </div>
+              }
+              @if (monitorReferencia()) {
+                <div class="small text-muted mb-3">Referencia bancaria: <code>{{ monitorReferencia() }}</code></div>
+              }
+            } @else {
+              <div class="mb-2"><span class="spinner-border text-warning"></span></div>
+              <h5 class="fw-bold text-dark mb-1">Esperando confirmación del banco...</h5>
+              <p class="small text-muted mb-3">
+                Pedido <strong>#{{ monitorVenta()!.id }}</strong> ({{ monitorVenta()!.total | currency:'MXN' }}) · Verificando en tiempo real cada 3 segundos.
+              </p>
+
+              @if (monitorCheckoutUrl()) {
+                <div class="d-grid gap-2 mb-3">
+                  <button type="button" class="btn btn-primary fw-semibold" (click)="abrirLinkCheckout()">
+                    <i class="bi bi-box-arrow-up-right me-1"></i>Abrir Checkout Oficial de Mercado Pago
+                  </button>
+                  <button type="button" class="btn btn-outline-secondary btn-sm" (click)="copiarTexto(monitorCheckoutUrl()!, 'Link de pago')">
+                    <i class="bi bi-clipboard me-1"></i>Copiar Link de Pago
+                  </button>
+                </div>
+              }
+            }
+
+            <div class="d-flex flex-wrap justify-content-center gap-2 mt-3 pt-3 border-top">
+              <button type="button" class="btn btn-success btn-sm" (click)="compartirWhatsApp(monitorVenta()!, monitorCheckoutUrl())">
+                <i class="bi bi-whatsapp me-1"></i>Enviar por WhatsApp
+              </button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" (click)="descargarComprobante(monitorVenta()!)">
+                <i class="bi bi-receipt me-1"></i>Ticket PDF
+              </button>
+              @if (!monitorPagado()) {
+                <button type="button" class="btn btn-outline-dark btn-sm" (click)="verFichaSpei(monitorVenta()!)">
+                  <i class="bi bi-bank me-1"></i>Ficha SPEI PDF
+                </button>
+                <button type="button" class="btn btn-warning btn-sm text-dark fw-semibold" (click)="confirmarPagoManualEnMonitor()">
+                  <i class="bi bi-check2-all me-1"></i>Ya recibí el pago
+                </button>
+              }
+              <button type="button" class="btn btn-dark btn-sm" (click)="cerrarModalCobro()">
+                Nueva Venta
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}

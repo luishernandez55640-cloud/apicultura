@@ -1,0 +1,136 @@
+<div class="page-header">
+  <div>
+    <h3><i class="bi bi-shield-lock-fill text-warning me-2"></i>Privacidad (LFPDPPP) y Derechos ARCO</h3>
+    <p>Aviso de Privacidad Integral y ventanilla formal para ejercer Acceso, Rectificación, Cancelación u Oposición.</p>
+  </div>
+  @if (auth.hasRole(['Administrador'])) {
+    <a routerLink="/reportes-auditoria" class="btn btn-outline-dark btn-field">
+      <i class="bi bi-shield-check me-1"></i>Ir a Bitácora de Auditoría
+    </a>
+  }
+</div>
+
+@if (aviso()) {
+  <div class="card mb-4">
+    <div class="card-header-formal">Aviso de Privacidad Integral (Versión {{ aviso()!['version'] }})</div>
+    <div class="p-4">
+      <p class="mb-2"><strong>Responsable:</strong> {{ aviso()!['responsable'] }} — {{ aviso()!['domicilio'] }}</p>
+      <p class="mb-2"><strong>Datos sensibles:</strong> {{ aviso()!['datos_sensibles'] }}</p>
+      <p class="mb-0"><strong>Derechos ARCO:</strong> {{ aviso()!['derechos_arco'] }}</p>
+    </div>
+  </div>
+}
+
+<div class="row g-4">
+  <div class="col-12 col-lg-5">
+    <div class="card">
+      <div class="card-header-formal">Ejercer Derechos ARCO</div>
+      <div class="p-3">
+        <form [formGroup]="form" (ngSubmit)="enviarArco()">
+          <div class="mb-2">
+            <label class="form-label fw-semibold">Nombre del titular (solo letras) *</label>
+            <input class="form-control" formControlName="solicitante_nombre" appOnlyLetters allowSymbols="-" placeholder="Ej. María Hernández Cruz" />
+            @if (form.get('solicitante_nombre')?.touched && form.get('solicitante_nombre')?.invalid) {
+              <small class="text-danger">Solo letras y espacios (mínimo 3 caracteres).</small>
+            }
+          </div>
+
+          <div class="mb-2">
+            <label class="form-label fw-semibold">Correo de contacto *</label>
+            <input type="email" class="form-control" formControlName="correo_contacto" placeholder="correo@ejemplo.com" />
+            @if (form.get('correo_contacto')?.touched && form.get('correo_contacto')?.invalid) {
+              <small class="text-danger">Ingresa un correo electrónico válido.</small>
+            }
+          </div>
+
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label fw-semibold">Tipo de titular *</label>
+              <select class="form-select" formControlName="tipo_titular">
+                <option value="Cliente">Cliente</option>
+                <option value="Proveedor">Proveedor</option>
+                <option value="Empleado">Empleado</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold">Derecho *</label>
+              <select class="form-select" formControlName="tipo_derecho">
+                <option value="Acceso">Acceso</option>
+                <option value="Rectificación">Rectificación</option>
+                <option value="Cancelación">Cancelación</option>
+                <option value="Oposición">Oposición</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Descripción de la solicitud *</label>
+            <textarea class="form-control" rows="3" formControlName="descripcion" placeholder="Detalla qué datos deseas consultar, corregir o cancelar..."></textarea>
+            @if (form.get('descripcion')?.touched && form.get('descripcion')?.invalid) {
+              <small class="text-danger">Describe tu solicitud con al menos 10 caracteres.</small>
+            }
+          </div>
+
+          <button class="btn btn-warning btn-field w-100 text-dark" type="submit" [disabled]="form.invalid">
+            <i class="bi bi-send-check me-1"></i>Enviar Solicitud ARCO
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  @if (auth.hasRole(['Administrador'])) {
+    <div class="col-12 col-lg-7">
+      <div class="card mb-4">
+        <div class="card-header-formal">Solicitudes ARCO Recibidas (DataTables)</div>
+        <div class="p-3 table-responsive">
+          <ng-container *appDtReload="solicitudes()">
+          <table class="table table-hover align-middle w-100" appDataTable>
+            <thead><tr><th>Folio</th><th>Titular</th><th>Derecho</th><th>Estado</th><th>Límite</th><th class="text-end">Acción</th></tr></thead>
+            <tbody>
+              @for (s of solicitudes(); track s['id']) {
+                <tr>
+                  <td><code>#{{ s['id'] }}</code></td>
+                  <td>
+                    <div class="fw-semibold">{{ s['solicitante_nombre'] }}</div>
+                    <small class="text-muted">{{ s['tipo_titular'] }} · {{ s['correo_contacto'] }}</small>
+                  </td>
+                  <td><span class="badge bg-info text-dark">{{ s['tipo_derecho'] }}</span></td>
+                  <td>
+                    <span class="badge"
+                      [class.bg-success]="s['estado'] === 'Atendida'"
+                      [class.bg-primary]="s['estado'] === 'En proceso'"
+                      [class.bg-danger]="s['estado'] === 'Rechazada'"
+                      [class.bg-warning]="s['estado'] === 'Recibida'"
+                      [class.text-dark]="s['estado'] === 'Recibida'">
+                      {{ s['estado'] }}
+                    </span>
+                  </td>
+                  <td class="small text-nowrap">{{ s['fecha_limite_respuesta'] }}</td>
+                  <td class="text-end">
+                    <button class="btn btn-sm btn-outline-primary" (click)="atender(s)">
+                      <i class="bi bi-check2-square me-1"></i>Atender
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          </ng-container>
+        </div>
+      </div>
+
+      <div class="card border-0 bg-light">
+        <div class="p-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+          <div>
+            <div class="fw-bold"><i class="bi bi-journal-lock text-warning me-2"></i>Bitácora de Auditoría de Seguridad (CPF Arts. 211 bis 1-7)</div>
+            <small class="text-muted">Consulta filtros por acción, fechas y exportación PDF/Excel en el Centro de Reportes y Auditoría.</small>
+          </div>
+          <a routerLink="/reportes-auditoria" class="btn btn-sm btn-dark">
+            Abrir Auditoría <i class="bi bi-arrow-right ms-1"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  }
+</div>

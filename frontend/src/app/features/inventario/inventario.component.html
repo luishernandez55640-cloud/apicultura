@@ -1,0 +1,96 @@
+    <div class="page-header">
+      <div>
+        <h3><i class="bi bi-boxes text-warning me-2"></i>Inventario General y Control de Stock</h3>
+        <p>Existencias en tiempo real con alertas automáticas de reabastecimiento y valoración estimada.</p>
+      </div>
+      <div class="d-flex gap-2">
+        <button class="btn btn-danger btn-sm" (click)="exportar('pdf/inventario', 'reporte_inventario.pdf')">
+          <i class="bi bi-file-earmark-pdf-fill me-1"></i>PDF
+        </button>
+        <button class="btn btn-success btn-sm" (click)="exportar('excel/inventario', 'reporte_inventario.xlsx')">
+          <i class="bi bi-file-earmark-excel-fill me-1"></i>Excel
+        </button>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-12 col-md-4">
+        <div class="card kpi-card p-3 h-100">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="text-muted small fw-semibold">Artículos en Inventario</div>
+              <div class="fs-3 fw-bold text-dark mt-1">{{ kpis().total }}</div>
+            </div>
+            <span class="kpi-icon-badge bg-warning-subtle text-warning-emphasis"><i class="bi bi-boxes"></i></span>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="card kpi-card p-3 h-100" style="border-left-color: #dc2626;">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="text-muted small fw-semibold">Stock Crítico (Reabastecer)</div>
+              <div class="fs-3 fw-bold text-danger mt-1">{{ kpis().criticos }}</div>
+            </div>
+            <span class="kpi-icon-badge bg-danger-subtle text-danger"><i class="bi bi-exclamation-triangle-fill"></i></span>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="card kpi-card p-3 h-100" style="border-left-color: #059669;">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="text-muted small fw-semibold">Valor Estimado en Almacén</div>
+              <div class="fs-3 fw-bold text-success mt-1">{{ kpis().valorEstimado | currency:'MXN' }}</div>
+            </div>
+            <span class="kpi-icon-badge bg-success-subtle text-success"><i class="bi bi-cash-stack"></i></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header-formal">Existencias Actuales</div>
+      <div class="p-3 table-responsive">
+        <ng-container *appDtReload="items()">
+        <table class="table align-middle w-100" appDataTable>
+          <thead>
+            <tr>
+              <th>Artículo</th>
+              <th>Categoría</th>
+              <th class="text-end">Disponible</th>
+              <th class="text-end">Stock Mínimo</th>
+              <th>Estado</th>
+              @if (canEdit) { <th style="width: 260px;">Ajuste Rápido</th> }
+            </tr>
+          </thead>
+          <tbody>
+            @for (inv of items(); track inv.id) {
+              <tr [class.table-stock-critico]="inv.alerta_stock">
+                <td class="fw-semibold">{{ inv.articulo?.nombre }}</td>
+                <td>{{ inv.articulo?.categoria }}</td>
+                <td class="text-end fw-bold">{{ inv.cantidad_disponible }} {{ inv.articulo?.unidad_medida }}</td>
+                <td class="text-end">{{ inv.stock_minimo }}</td>
+                <td>
+                  @if (inv.alerta_stock) {
+                    <span class="badge bg-danger"><i class="bi bi-exclamation-triangle me-1"></i>Reabastecer</span>
+                  } @else {
+                    <span class="badge bg-success">Normal</span>
+                  }
+                </td>
+                @if (canEdit) {
+                  <td>
+                    <div class="input-group input-group-sm">
+                      <input type="number" class="form-control" min="0.5" step="0.5" [(ngModel)]="deltas[inv.id]" placeholder="Cant." />
+                      <button class="btn btn-outline-success" (click)="mover(inv, 'entrada')">+ Entrada</button>
+                      <button class="btn btn-outline-danger" (click)="mover(inv, 'salida')">- Salida</button>
+                    </div>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+        </ng-container>
+      </div>
+    </div>

@@ -1,0 +1,54 @@
+.gps-picker-shell {
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+  padding: 0.75rem;
+  background: #f8fafc;
+}
+
+.map-stage {
+  border-radius: 0.65rem;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+}
+
+.map-canvas {
+  height: 300px;
+  width: 100%;
+  z-index: 1;
+}
+
+/* Mira central de precisión tipo navegador GPS */
+.map-crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 26px;
+  height: 26px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 450;
+}
+
+.map-crosshair::before,
+.map-crosshair::after {
+  content: '';
+  position: absolute;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0 4px rgba(15, 23, 42, 0.85);
+}
+
+.map-crosshair::before {
+  top: 50%;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  transform: translateY(-50%);
+}
+
+.map-crosshair::after {
+  left: 50%;
+  top: 0;
+  height: 100%;
+  width: 2px;
+  transform: translateX(-50%);
+}
