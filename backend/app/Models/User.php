@@ -28,6 +28,8 @@ class User extends Authenticatable
         'password',
         'rol',
         'estado',
+        'failed_login_attempts',
+        'locked_until',
         'aviso_privacidad_aceptado_at',
     ];
 
@@ -40,6 +42,8 @@ class User extends Authenticatable
     {
         return [
             'password' => 'hashed',
+            'failed_login_attempts' => 'integer',
+            'locked_until' => 'datetime',
             'aviso_privacidad_aceptado_at' => 'datetime',
         ];
     }

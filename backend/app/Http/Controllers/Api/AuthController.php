@@ -56,22 +56,18 @@ class AuthController extends Controller
             ->orWhereRaw('LOWER(email) = ?', [$loginLower])
             ->first();
 
-        // Verificar bloqueo progresivo a nivel de cuenta (mitiga password spraying distribuido)
-        if ($user) {
-            $lockKey = "login_locked_until:{$user->id}";
-            $lockedUntil = Cache::get($lockKey);
-            if (is_int($lockedUntil) && $lockedUntil > time()) {
-                $remainingSeconds = $lockedUntil - time();
-                $remainingMinutes = (int) ceil($remainingSeconds / 60);
-                $this->audit->log('LOGIN_BLOCKED_LOCKOUT', 'auth', $user->id, [
-                    'remaining_seconds' => $remainingSeconds,
-                ], $user, $request);
+        // Verificar bloqueo progresivo persistente en BD a nivel de cuenta (mitiga password spraying distribuido y sobrevive reinicios/réplicas)
+        if ($user && $user->locked_until !== null && $user->locked_until->isFuture()) {
+            $remainingSeconds = max(1, (int) now()->diffInSeconds($user->locked_until, false));
+            $remainingMinutes = (int) ceil($remainingSeconds / 60);
+            $this->audit->log('LOGIN_BLOCKED_LOCKOUT', 'auth', $user->id, [
+                'remaining_seconds' => $remainingSeconds,
+            ], $user, $request);
 
-                return response()->json([
-                    'message' => "Cuenta bloqueada temporalmente por múltiples intentos fallidos. Intenta nuevamente en {$remainingMinutes} minuto(s) o restablece tu contraseña.",
-                    'retry_after_seconds' => $remainingSeconds,
-                ], 423);
-            }
+            return response()->json([
+                'message' => "Cuenta bloqueada temporalmente por múltiples intentos fallidos. Intenta nuevamente en {$remainingMinutes} minuto(s) o restablece tu contraseña.",
+                'retry_after_seconds' => $remainingSeconds,
+            ], 423);
         }
 
         // Comparación en tiempo constante incluso si el usuario no existe (anti timing attack)
@@ -84,14 +80,14 @@ class AuthController extends Controller
             if ($user) {
                 $maxAttempts = (int) config('otp.login_max_attempts', 5);
                 $lockMinutes = (int) config('otp.login_lockout_minutes', 15);
-                $attemptsKey = "login_attempts:{$user->id}";
-                $attempts = (int) Cache::get($attemptsKey, 0) + 1;
-                Cache::put($attemptsKey, $attempts, now()->addMinutes($lockMinutes));
+                $attempts = ((int) $user->failed_login_attempts) + 1;
 
                 if ($attempts >= $maxAttempts) {
-                    $lockUntil = time() + ($lockMinutes * 60);
-                    Cache::put("login_locked_until:{$user->id}", $lockUntil, now()->addMinutes($lockMinutes));
-                    Cache::forget($attemptsKey);
+                    $user->forceFill([
+                        'failed_login_attempts' => 0,
+                        'locked_until' => now()->addMinutes($lockMinutes),
+                    ])->save();
+
                     $this->audit->log('LOGIN_ACCOUNT_LOCKED', 'auth', $user->id, [
                         'failed_attempts' => $attempts,
                         'lock_minutes' => $lockMinutes,
@@ -103,6 +99,11 @@ class AuthController extends Controller
                         'account_locked' => true,
                     ], 401);
                 }
+
+                $user->forceFill([
+                    'failed_login_attempts' => $attempts,
+                    'locked_until' => null,
+                ])->save();
 
                 $remainingAttempts = $maxAttempts - $attempts;
             }
@@ -128,8 +129,12 @@ class AuthController extends Controller
         }
 
         // Limpiar contadores de intentos fallidos tras inicio de sesión exitoso
-        Cache::forget("login_attempts:{$user->id}");
-        Cache::forget("login_locked_until:{$user->id}");
+        if ($user->failed_login_attempts > 0 || $user->locked_until !== null) {
+            $user->forceFill([
+                'failed_login_attempts' => 0,
+                'locked_until' => null,
+            ])->save();
+        }
 
         $tokenData = $this->jwt->issue($user);
 
@@ -452,10 +457,12 @@ class AuthController extends Controller
         }
 
         Cache::forget("otp_attempts:{$record->id}");
-        Cache::forget("login_attempts:{$user->id}");
-        Cache::forget("login_locked_until:{$user->id}");
 
-        $user->update(['password' => $validated['password']]);
+        $user->update([
+            'password' => $validated['password'],
+            'failed_login_attempts' => 0,
+            'locked_until' => null,
+        ]);
         $record->update(['used_at' => now()]);
 
         $this->audit->log('PASSWORD_RESET_SUCCESS', 'auth', $user->id, ['canal' => $record->canal], $user, $request);
