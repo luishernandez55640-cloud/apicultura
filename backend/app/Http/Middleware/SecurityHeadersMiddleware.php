@@ -28,10 +28,10 @@ class SecurityHeadersMiddleware
             $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
             $response->headers->set('Pragma', 'no-cache');
         } else {
-            // Política segura compatible con Angular 22, Bootstrap 5, SweetAlert2, Chart.js y mapas Leaflet (OSM)
+            // Política segura compatible con Angular 22, Bootstrap 5, SweetAlert2, Chart.js y mapas Leaflet (Esri Satélite, OpenTopoMap, OSM, Nominatim)
             $response->headers->set(
                 'Content-Security-Policy',
-                "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://*.tile.openstreetmap.org; frame-ancestors 'none'; base-uri 'self'; form-action 'self';"
+                "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://*.tile.opentopomap.org https://server.arcgisonline.com https://services.arcgisonline.com https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://nominatim.openstreetmap.org https://*.tile.openstreetmap.org https://*.tile.opentopomap.org https://server.arcgisonline.com https://services.arcgisonline.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self';"
             );
         }
 
