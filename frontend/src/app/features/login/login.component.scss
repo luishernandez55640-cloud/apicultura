@@ -101,51 +101,128 @@
   line-height: 1.6;
 }
 
-.brand-features {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.95rem;
-
-  li {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.85rem;
-    padding: 0.8rem 0.9rem;
-    border-radius: 0.75rem;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-
-    strong {
-      display: block;
-      font-size: 0.88rem;
-      color: #f8fafc;
-      margin-bottom: 0.1rem;
-    }
-
-    span {
-      display: block;
-      font-size: 0.79rem;
-      color: #94a3b8;
-      line-height: 1.45;
-    }
-  }
+.bee-stage {
+  position: relative;
+  border-radius: 1rem;
+  padding: 0.75rem 0.75rem 0.9rem;
+  background: radial-gradient(circle at 50% 45%, rgba(251, 191, 36, 0.12), rgba(15, 23, 42, 0.45));
+  border: 1px solid rgba(251, 191, 36, 0.22);
+  overflow: hidden;
+  text-align: center;
 }
 
-.feature-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 0.6rem;
-  background: rgba(245, 158, 11, 0.14);
-  border: 1px solid rgba(245, 158, 11, 0.24);
-  color: #fbbf24;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1rem;
-  flex-shrink: 0;
+.bee-scene-svg {
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+
+.bee-flyer {
+  animation: beeFloat 3.6s ease-in-out infinite;
+  transform-origin: 185px 110px;
+}
+
+.bee-wing-front {
+  transform-origin: 4px -6px;
+  animation: wingFlapFront 0.14s ease-in-out infinite alternate;
+}
+
+.bee-wing-back {
+  transform-origin: -4px -6px;
+  animation: wingFlapBack 0.14s ease-in-out infinite alternate;
+}
+
+.bee-antennae {
+  transform-origin: 32px -13px;
+  animation: antennaBob 1.8s ease-in-out infinite;
+}
+
+.bee-shadow {
+  transform-origin: 185px 176px;
+  animation: shadowPulse 3.6s ease-in-out infinite;
+}
+
+.flight-trail {
+  animation: trailDash 2.4s linear infinite;
+}
+
+.hex {
+  animation: hexGlow 4s ease-in-out infinite;
+
+  &.h2 { animation-delay: 0.6s; }
+  &.h3 { animation-delay: 1.2s; }
+  &.h4 { animation-delay: 1.8s; }
+  &.h5 { animation-delay: 2.4s; }
+}
+
+.pollen {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fde047;
+  box-shadow: 0 0 10px rgba(253, 224, 71, 0.9);
+  opacity: 0;
+  animation: pollenRise 4.5s ease-in-out infinite;
+
+  &.p1 { left: 16%; bottom: 18%; animation-delay: 0s; }
+  &.p2 { left: 34%; bottom: 12%; animation-delay: 1.1s; width: 4px; height: 4px; }
+  &.p3 { left: 62%; bottom: 16%; animation-delay: 2.1s; }
+  &.p4 { left: 78%; bottom: 22%; animation-delay: 0.7s; width: 5px; height: 5px; }
+  &.p5 { left: 48%; bottom: 10%; animation-delay: 3s; width: 4px; height: 4px; }
+}
+
+.bee-caption {
+  margin-top: 0.15rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #fde68a;
+  letter-spacing: 0.02em;
+}
+
+@keyframes beeFloat {
+  0%, 100% { transform: translate(0, 0) rotate(-3deg); }
+  25% { transform: translate(12px, -11px) rotate(2deg); }
+  50% { transform: translate(0, -17px) rotate(4deg); }
+  75% { transform: translate(-12px, -8px) rotate(-2deg); }
+}
+
+@keyframes wingFlapFront {
+  from { transform: rotate(-16deg) scaleY(0.92); }
+  to { transform: rotate(22deg) scaleY(1.06); }
+}
+
+@keyframes wingFlapBack {
+  from { transform: rotate(14deg) scaleY(0.9); }
+  to { transform: rotate(-20deg) scaleY(1.04); }
+}
+
+@keyframes antennaBob {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(7deg); }
+}
+
+@keyframes shadowPulse {
+  0%, 100% { transform: scaleX(1); opacity: 0.4; }
+  50% { transform: scaleX(0.76); opacity: 0.2; }
+}
+
+@keyframes trailDash {
+  to { stroke-dashoffset: -26; }
+}
+
+@keyframes hexGlow {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+@keyframes pollenRise {
+  0% { transform: translateY(0) scale(0.6); opacity: 0; }
+  25% { opacity: 0.85; }
+  80% { opacity: 0.4; }
+  100% { transform: translateY(-90px) scale(1.1); opacity: 0; }
 }
 
 .brand-footer {
