@@ -46,7 +46,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         opcache \
     && a2enmod rewrite headers deflate \
     && echo "ServerName localhost" > /etc/apache2/conf-available/servername.conf \
-    && a2enconf servername \
+    && printf "ServerTokens Prod\nServerSignature Off\nHeader always unset X-Powered-By\n" > /etc/apache2/conf-available/security-hardening.conf \
+    && echo "expose_php = Off" > /usr/local/etc/php/conf.d/security.ini \
+    && a2enconf servername security-hardening \
     && rm -rf /var/lib/apt/lists/*
 
 # Configurar Apache apuntando a /public de Laravel

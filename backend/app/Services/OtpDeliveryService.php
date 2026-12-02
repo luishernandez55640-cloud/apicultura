@@ -234,6 +234,11 @@ class OtpDeliveryService
                     ->post("https://graph.facebook.com/{$apiVersion}/{$phoneId}/messages", $payload);
 
                 if ($response->successful()) {
+                    Log::info('WhatsApp OTP aceptado por Meta Cloud API', [
+                        'wamid' => $response->json('messages.0.id'),
+                        'template' => $templateName !== '' ? $templateName : 'text_24h_window',
+                    ]);
+
                     return ['delivered' => true, 'provider' => 'meta', 'error' => null];
                 }
 

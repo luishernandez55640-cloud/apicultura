@@ -1,104 +1,123 @@
 <div class="auth-shell">
-  <div class="auth-card shadow-lg">
+  <div class="auth-card">
     <!-- Panel Corporativo Izquierdo (Desktop) -->
     <aside class="auth-brand d-none d-lg-flex flex-column justify-content-between">
-      <div>
-        <div class="brand-badge">
-          <i class="bi bi-hexagon-fill"></i>
-          <span>APIARIOS DEL VALLE</span>
+      <div class="brand-pattern" aria-hidden="true"></div>
+
+      <div class="position-relative">
+        <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+          <div class="brand-badge">
+            <span class="brand-emblem"><i class="bi bi-hexagon-fill"></i></span>
+            <span>APIARIOS DEL VALLE</span>
+          </div>
+          <span class="status-pill">
+            <span class="status-dot"></span>
+            Producción · TLS
+          </span>
         </div>
+
         <h1 class="brand-title mt-4">Plataforma Empresarial de Gestión Apícola</h1>
         <p class="brand-subtitle mt-3">
-          Control integral de apiarios satelitales, trazabilidad sanitaria SENASICA, cosechas, inventario y cobranza bancaria oficial.
+          Administración integral de apiarios satelitales, trazabilidad sanitaria SENASICA, control de cosechas, inventario y cobranza bancaria oficial.
         </p>
 
         <ul class="brand-features mt-4">
           <li>
-            <i class="bi bi-geo-alt-fill"></i>
+            <span class="feature-icon"><i class="bi bi-geo-alt-fill"></i></span>
             <div>
               <strong>Geolocalización GPS Satelital</strong>
-              <span>Ubicación precisa de apiarios y control de capacidad máxima.</span>
+              <span>Control de apiarios, capacidad instalada y rendimiento por temporada.</span>
             </div>
           </li>
           <li>
-            <i class="bi bi-shield-lock-fill"></i>
+            <span class="feature-icon"><i class="bi bi-shield-lock-fill"></i></span>
             <div>
               <strong>Seguridad Corporativa &amp; RBAC</strong>
-              <span>Autenticación JWT HS256, auditoría forense y cumplimiento LFPDPPP.</span>
+              <span>JWT HS256, bloqueo anti fuerza bruta, auditoría inmutable y cumplimiento LFPDPPP.</span>
             </div>
           </li>
           <li>
-            <i class="bi bi-bank2"></i>
+            <span class="feature-icon"><i class="bi bi-bank2"></i></span>
             <div>
               <strong>Operación Financiera Oficial</strong>
-              <span>Reportes PDF/Excel, carga masiva y conciliación bancaria SPEI.</span>
+              <span>Reportes ejecutivos PDF/Excel, conciliación SPEI y pre-facturación CFDI 4.0.</span>
             </div>
           </li>
         </ul>
       </div>
 
-      <div class="brand-footer">
-        <i class="bi bi-lock-fill me-1"></i>Conexión cifrada · Acceso exclusivo para personal autorizado
+      <div class="brand-footer position-relative">
+        <div class="d-flex align-items-center justify-content-between gap-2">
+          <span><i class="bi bi-lock-fill me-1 text-warning"></i>Acceso exclusivo para personal autorizado</span>
+          <span class="opacity-75">v2.0 Enterprise</span>
+        </div>
       </div>
     </aside>
 
     <!-- Panel de Autenticación Derecho -->
     <main class="auth-panel">
       <!-- Encabezado compacto en móvil -->
-      <div class="d-flex d-lg-none align-items-center gap-2 mb-4">
-        <div class="mobile-logo"><i class="bi bi-hexagon-fill"></i></div>
-        <div>
-          <div class="fw-bold fs-5 lh-1 text-dark">Apiarios del Valle</div>
-          <small class="text-muted">Sistema Empresarial Apícola</small>
+      <div class="d-flex d-lg-none align-items-center justify-content-between mb-4 pb-3 border-bottom">
+        <div class="d-flex align-items-center gap-2">
+          <div class="mobile-logo"><i class="bi bi-hexagon-fill"></i></div>
+          <div>
+            <div class="fw-bold fs-6 lh-1 text-dark">Apiarios del Valle</div>
+            <small class="text-muted">ERP Empresarial Apícola</small>
+          </div>
         </div>
+        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1" style="font-size: 0.7rem;">
+          <i class="bi bi-shield-check me-1"></i>Seguro
+        </span>
       </div>
 
       @if (!recoveryMode()) {
         <div class="mb-4">
-          <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle mb-2">
-            Portal Corporativo
-          </span>
-          <h2 class="fw-bold text-dark mb-1">Iniciar Sesión</h2>
-          <p class="text-muted small mb-0">Ingresa tus credenciales corporativas para acceder al sistema.</p>
+          <div class="portal-eyebrow mb-2">
+            <i class="bi bi-building-lock me-1"></i>Portal Corporativo de Acceso
+          </div>
+          <h2 class="auth-heading mb-1">Iniciar Sesión</h2>
+          <p class="text-muted small mb-0">
+            Ingresa tus credenciales corporativas para acceder al panel operativo.
+          </p>
         </div>
 
         @if (error()) {
-          <div class="alert alert-danger d-flex align-items-center py-2 px-3 small" role="alert">
-            <i class="bi bi-exclamation-octagon-fill me-2 fs-6"></i>
+          <div class="alert alert-danger enterprise-alert d-flex align-items-start gap-2 py-2 px-3 small" role="alert">
+            <i class="bi bi-exclamation-octagon-fill mt-1"></i>
             <span>{{ error() }}</span>
           </div>
         }
         @if (warning()) {
-          <div class="alert alert-warning d-flex align-items-center py-2 px-3 small" role="alert">
-            <i class="bi bi-shield-exclamation me-2 fs-6"></i>
+          <div class="alert alert-warning enterprise-alert d-flex align-items-start gap-2 py-2 px-3 small" role="alert">
+            <i class="bi bi-shield-exclamation mt-1"></i>
             <span>{{ warning() }}</span>
           </div>
         }
 
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
           <div class="mb-3">
-            <label for="login-usuario" class="form-label fw-semibold small text-secondary">
-              Usuario o correo electrónico
+            <label for="login-usuario" class="form-label enterprise-label">
+              Usuario o correo corporativo
             </label>
-            <div class="input-group">
-              <span class="input-group-text bg-white text-muted"><i class="bi bi-person"></i></span>
+            <div class="input-group enterprise-input-group">
+              <span class="input-group-text"><i class="bi bi-person"></i></span>
               <input
                 id="login-usuario"
                 type="text"
                 class="form-control"
                 formControlName="usuario"
-                placeholder="usuario@empresa.com"
+                placeholder="usuario o correo@empresa.com"
                 autocomplete="username"
               />
             </div>
             @if (form.get('usuario')?.touched && form.get('usuario')?.invalid) {
-              <small class="text-danger">Ingresa un usuario o correo válido (mínimo 3 caracteres).</small>
+              <small class="text-danger d-block mt-1">Ingresa un usuario o correo válido (mínimo 3 caracteres).</small>
             }
           </div>
 
           <div class="mb-2">
             <div class="d-flex justify-content-between align-items-center mb-1">
-              <label for="login-password" class="form-label fw-semibold small text-secondary mb-0">
+              <label for="login-password" class="form-label enterprise-label mb-0">
                 Contraseña
               </label>
               <button
@@ -109,8 +128,8 @@
                 ¿Olvidaste tu contraseña?
               </button>
             </div>
-            <div class="input-group">
-              <span class="input-group-text bg-white text-muted"><i class="bi bi-lock"></i></span>
+            <div class="input-group enterprise-input-group">
+              <span class="input-group-text"><i class="bi bi-key"></i></span>
               <input
                 id="login-password"
                 [type]="showPassword() ? 'text' : 'password'"
@@ -123,7 +142,7 @@
               />
               <button
                 type="button"
-                class="btn btn-outline-secondary border-start-0"
+                class="btn btn-toggle-pass"
                 (click)="togglePassword()"
                 [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
               >
@@ -136,7 +155,7 @@
               </div>
             }
             @if (form.get('password')?.touched && form.get('password')?.invalid) {
-              <small class="text-danger">Ingresa tu contraseña (mínimo 6 caracteres).</small>
+              <small class="text-danger d-block mt-1">Ingresa tu contraseña (mínimo 6 caracteres).</small>
             }
           </div>
 
@@ -146,78 +165,116 @@
             [disabled]="form.invalid || loading() || lockoutSeconds() > 0"
           >
             @if (loading()) {
-              <span class="spinner-border spinner-border-sm me-2" role="status"></span>Validando credenciales...
+              <span class="spinner-border spinner-border-sm me-2" role="status"></span>Autenticando sesión...
             } @else if (lockoutSeconds() > 0) {
-              <i class="bi bi-hourglass-split me-2"></i>Bloqueado ({{ formatCountdown(lockoutSeconds()) }})
+              <i class="bi bi-hourglass-split me-2"></i>Cuenta bloqueada ({{ formatCountdown(lockoutSeconds()) }})
             } @else {
               <i class="bi bi-box-arrow-in-right me-2"></i>Acceder al Sistema
             }
           </button>
+
+          <div class="security-note mt-3">
+            <i class="bi bi-shield-check text-success me-1"></i>
+            Sesión protegida con cifrado HTTPS, bloqueo tras 5 intentos fallidos y registro de auditoría.
+          </div>
         </form>
       } @else {
-        <!-- FLUJO DE RECUPERACIÓN ESTILO FACEBOOK (4 PASOS) -->
-        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+        <!-- FLUJO CORPORATIVO DE RECUPERACIÓN EN 4 PASOS -->
+        <div class="d-flex justify-content-between align-items-start mb-3">
           <div>
-            <h4 class="fw-bold text-dark mb-0">
+            <div class="portal-eyebrow mb-1">
+              <i class="bi bi-shield-lock me-1"></i>Recuperación de Acceso
+            </div>
+            <h4 class="auth-heading fs-4 mb-0">
               @switch (recoveryStep()) {
-                @case (1) { Encuentra tu cuenta }
-                @case (2) { Restablece tu contraseña }
-                @case (3) { Ingresa el código de seguridad }
-                @case (4) { Elige una contraseña nueva }
+                @case (1) { Identifica tu cuenta }
+                @case (2) { Selecciona el canal }
+                @case (3) { Verifica el código OTP }
+                @case (4) { Nueva contraseña segura }
               }
             </h4>
-            <small class="text-muted">Paso {{ recoveryStep() }} de 4</small>
           </div>
-          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="closeRecovery()">
-            Cancelar
+          <button type="button" class="btn btn-sm btn-light border" (click)="closeRecovery()">
+            <i class="bi bi-x-lg me-1"></i>Volver
           </button>
         </div>
 
+        <!-- Barra visual de progreso (4 pasos) -->
+        <div class="recovery-stepper mb-4" aria-label="Progreso de recuperación">
+          @for (step of [1, 2, 3, 4]; track step) {
+            <div
+              class="step-item"
+              [class.active]="recoveryStep() === step"
+              [class.completed]="recoveryStep() > step"
+            >
+              <span class="step-dot">
+                @if (recoveryStep() > step) {
+                  <i class="bi bi-check-lg"></i>
+                } @else {
+                  {{ step }}
+                }
+              </span>
+              <span class="step-label">
+                @switch (step) {
+                  @case (1) { Cuenta }
+                  @case (2) { Canal }
+                  @case (3) { Código }
+                  @case (4) { Clave }
+                }
+              </span>
+            </div>
+          }
+        </div>
+
         @if (error()) {
-          <div class="alert alert-danger d-flex align-items-center py-2 px-3 small" role="alert">
-            <i class="bi bi-exclamation-octagon-fill me-2"></i>
+          <div class="alert alert-danger enterprise-alert d-flex align-items-start gap-2 py-2 px-3 small" role="alert">
+            <i class="bi bi-exclamation-octagon-fill mt-1"></i>
             <span>{{ error() }}</span>
           </div>
         }
 
-        <!-- PASO 1: ENCUENTRA TU CUENTA -->
+        <!-- PASO 1: IDENTIFICAR CUENTA -->
         @if (recoveryStep() === 1) {
           <p class="small text-muted mb-3">
-            Ingresa tu correo electrónico, número de teléfono o nombre de usuario para buscar tu cuenta.
+            Ingresa tu correo electrónico, número de teléfono (10 dígitos) o nombre de usuario corporativo.
           </p>
           <form [formGroup]="lookupForm" (ngSubmit)="buscarCuenta()">
             <div class="mb-3">
-              <input
-                type="text"
-                class="form-control form-control-lg fs-6"
-                formControlName="identificador"
-                placeholder="Correo electrónico, teléfono o usuario"
-                autocomplete="username"
-              />
+              <label class="form-label enterprise-label">Identificador de cuenta</label>
+              <div class="input-group enterprise-input-group">
+                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                <input
+                  type="text"
+                  class="form-control"
+                  formControlName="identificador"
+                  placeholder="usuario, correo@empresa.com o teléfono"
+                  autocomplete="username"
+                />
+              </div>
             </div>
-            <div class="d-flex justify-content-end gap-2">
+            <div class="d-flex justify-content-end gap-2 mt-4">
               <button type="button" class="btn btn-light border" (click)="closeRecovery()">Cancelar</button>
               <button type="submit" class="btn btn-enterprise px-4" [disabled]="lookupForm.invalid || loading()">
-                @if (loading()) { <span class="spinner-border spinner-border-sm me-1"></span> } Buscar
+                @if (loading()) { <span class="spinner-border spinner-border-sm me-1"></span> } Buscar cuenta
               </button>
             </div>
           </form>
         }
 
-        <!-- PASO 2: ELEGIR CÓMO RECIBIR EL CÓDIGO -->
+        <!-- PASO 2: ELEGIR CANAL -->
         @if (recoveryStep() === 2 && cuentaEncontrada()) {
           <div class="fb-account-card mb-3">
             <div class="fb-avatar">{{ cuentaEncontrada()!.iniciales }}</div>
             <div class="flex-grow-1">
               <div class="fw-bold text-dark lh-sm">{{ cuentaEncontrada()!.nombre }}</div>
-              <small class="text-muted">Cuenta verificada · Apiarios del Valle</small>
+              <small class="text-muted">Cuenta activa · Apiarios del Valle</small>
             </div>
             <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 link-amber" (click)="noSoyYo()">
-              ¿No eres tú?
+              Cambiar cuenta
             </button>
           </div>
 
-          <p class="small fw-semibold text-secondary mb-2">¿Cómo quieres recibir el código para restablecer tu contraseña?</p>
+          <p class="small fw-semibold text-secondary mb-2">¿Dónde deseas recibir tu código de verificación de 6 dígitos?</p>
           <div class="d-flex flex-column gap-2 mb-4">
             @for (ch of cuentaEncontrada()!.canales; track ch.tipo) {
               <label
@@ -231,12 +288,17 @@
                   [checked]="canalSeleccionado() === ch.tipo"
                   (change)="canalSeleccionado.set(ch.tipo)"
                 />
-                <i class="bi fs-5" [class.bi-whatsapp]="ch.tipo === 'whatsapp'" [class.text-success]="ch.tipo === 'whatsapp'" [class.bi-envelope-fill]="ch.tipo === 'gmail'" [class.text-danger]="ch.tipo === 'gmail'"></i>
-                <div>
-                  <div class="fw-semibold small text-dark d-flex align-items-center gap-2">
+                <span class="channel-icon" [class.channel-wa]="ch.tipo === 'whatsapp'" [class.channel-mail]="ch.tipo === 'gmail'">
+                  <i class="bi" [class.bi-whatsapp]="ch.tipo === 'whatsapp'" [class.bi-envelope-fill]="ch.tipo === 'gmail'"></i>
+                </span>
+                <div class="flex-grow-1">
+                  <div class="fw-semibold small text-dark d-flex align-items-center gap-2 flex-wrap">
                     <span>{{ ch.etiqueta }}</span>
+                    @if (ch.tipo === 'gmail' && ch.disponible !== false) {
+                      <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.65rem;">Recomendado</span>
+                    }
                     @if (ch.disponible === false) {
-                      <span class="badge bg-secondary-subtle text-secondary border" style="font-size: 0.65rem;">Requiere configuración</span>
+                      <span class="badge bg-secondary-subtle text-secondary border" style="font-size: 0.65rem;">No configurado</span>
                     }
                   </div>
                   <div class="small text-muted">{{ ch.destino }}</div>
@@ -246,18 +308,26 @@
           </div>
 
           <div class="d-flex justify-content-end gap-2">
-            <button type="button" class="btn btn-light border" (click)="noSoyYo()">¿No eres tú?</button>
+            <button type="button" class="btn btn-light border" (click)="noSoyYo()">Atrás</button>
             <button type="button" class="btn btn-enterprise px-4" [disabled]="loading()" (click)="enviarCodigo()">
-              @if (loading()) { <span class="spinner-border spinner-border-sm me-1"></span> } Continuar
+              @if (loading()) { <span class="spinner-border spinner-border-sm me-1"></span> } Enviar código
             </button>
           </div>
         }
 
-        <!-- PASO 3: INGRESAR CÓDIGO DE SEGURIDAD (6 DÍGITOS) -->
+        <!-- PASO 3: VERIFICAR CÓDIGO OTP -->
         @if (recoveryStep() === 3) {
-          <p class="small text-muted mb-3">
-            Comprueba si recibiste un mensaje con tu código de 6 dígitos en <strong>{{ destinoEnmascarado() }}</strong>.
+          <p class="small text-muted mb-2">
+            Ingresa el código de 6 dígitos enviado a <strong>{{ destinoEnmascarado() }}</strong>.
           </p>
+          <div class="small text-muted bg-light border rounded px-2 py-2 mb-3" style="font-size: 0.76rem;">
+            <i class="bi bi-info-circle me-1 text-primary"></i>
+            @if (canalSeleccionado() === 'gmail') {
+              Si no lo ves en 30 segundos, revisa tu carpeta de <strong>Spam o Promociones</strong>.
+            } @else {
+              En modo prueba de WhatsApp, asegúrate de haber escrito "hola" al número oficial para abrir la ventana de 24h, o cambia a <strong>Correo electrónico</strong>.
+            }
+          </div>
 
           @if (whatsappUrl()) {
             <div class="alert alert-success py-2 small mb-2">
@@ -279,7 +349,7 @@
                 maxlength="6"
                 inputmode="numeric"
                 appOnlyNumbers
-                class="form-control form-control-lg text-center fw-bold letter-spacing"
+                class="form-control form-control-lg text-center fw-bold letter-spacing otp-input"
                 formControlName="codigo"
                 placeholder="000000"
               />
@@ -299,28 +369,29 @@
                 }
               </button>
               <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-muted" (click)="recoveryStep.set(2)">
-                Cambiar método
+                Cambiar canal
               </button>
             </div>
 
             <div class="d-flex justify-content-end gap-2">
               <button type="button" class="btn btn-light border" (click)="closeRecovery()">Cancelar</button>
               <button type="submit" class="btn btn-enterprise px-4" [disabled]="codeForm.invalid || loading()">
-                @if (loading()) { <span class="spinner-border spinner-border-sm me-1"></span> } Continuar
+                @if (loading()) { <span class="spinner-border spinner-border-sm me-1"></span> } Verificar código
               </button>
             </div>
           </form>
         }
 
-        <!-- PASO 4: ELEGIR CONTRASEÑA NUEVA -->
+        <!-- PASO 4: NUEVA CONTRASEÑA -->
         @if (recoveryStep() === 4) {
           <p class="small text-muted mb-3">
-            Crea una contraseña corporativa segura (mínimo 8 caracteres, mayúscula, minúscula, número y símbolo). Se cerrarán automáticamente tus sesiones previas.
+            Define una nueva contraseña corporativa. Al guardar, se cerrarán automáticamente todas tus sesiones activas.
           </p>
           <form [formGroup]="passwordForm" (ngSubmit)="confirmarNuevaContrasena()">
-            <div class="mb-2">
-              <label class="form-label fw-semibold small text-secondary">Nueva contraseña *</label>
-              <div class="input-group">
+            <div class="mb-3">
+              <label class="form-label enterprise-label">Nueva contraseña *</label>
+              <div class="input-group enterprise-input-group">
+                <span class="input-group-text"><i class="bi bi-shield-lock"></i></span>
                 <input
                   [type]="showNewPassword() ? 'text' : 'password'"
                   class="form-control"
@@ -328,19 +399,19 @@
                   placeholder="Ej. Apicultura2026!"
                   autocomplete="new-password"
                 />
-                <button type="button" class="btn btn-outline-secondary" (click)="toggleNewPassword()">
+                <button type="button" class="btn btn-toggle-pass" (click)="toggleNewPassword()">
                   <i class="bi" [class.bi-eye]="!showNewPassword()" [class.bi-eye-slash]="showNewPassword()"></i>
                 </button>
               </div>
               @if (passwordStrength().pct > 0) {
-                <div class="d-flex align-items-center gap-2 mt-1">
-                  <div class="progress flex-grow-1" style="height: 5px;">
+                <div class="d-flex align-items-center gap-2 mt-2">
+                  <div class="progress flex-grow-1" style="height: 6px; border-radius: 999px;">
                     <div class="progress-bar" [class]="passwordStrength().cls" [style.width.%]="passwordStrength().pct"></div>
                   </div>
                   <small class="text-muted fw-semibold">{{ passwordStrength().label }}</small>
                 </div>
               }
-              <div class="d-flex flex-wrap gap-2 mt-2" style="font-size: 0.72rem;">
+              <div class="d-flex flex-wrap gap-2 mt-2" style="font-size: 0.73rem;">
                 <span [class.text-success]="passwordChecks().length" [class.text-muted]="!passwordChecks().length">
                   <i class="bi" [class.bi-check-circle-fill]="passwordChecks().length" [class.bi-circle]="!passwordChecks().length"></i> 8+ caracteres
                 </span>
@@ -357,15 +428,19 @@
             </div>
 
             <div class="mb-4">
-              <label class="form-label fw-semibold small text-secondary">Confirmar contraseña *</label>
-              <input
-                [type]="showNewPassword() ? 'text' : 'password'"
-                class="form-control"
-                formControlName="password_confirmation"
-                autocomplete="new-password"
-              />
+              <label class="form-label enterprise-label">Confirmar contraseña *</label>
+              <div class="input-group enterprise-input-group">
+                <span class="input-group-text"><i class="bi bi-check2-circle"></i></span>
+                <input
+                  [type]="showNewPassword() ? 'text' : 'password'"
+                  class="form-control"
+                  formControlName="password_confirmation"
+                  placeholder="Repite la nueva contraseña"
+                  autocomplete="new-password"
+                />
+              </div>
               @if (passwordForm.hasError('passwordsMismatch')) {
-                <small class="text-danger">Las contraseñas no coinciden.</small>
+                <small class="text-danger d-block mt-1">Las contraseñas no coinciden.</small>
               }
             </div>
 
@@ -380,8 +455,8 @@
         <a routerLink="/privacidad" class="small text-decoration-none text-secondary">
           <i class="bi bi-shield-check text-warning me-1"></i>Aviso de Privacidad y Derechos ARCO (LFPDPPP)
         </a>
-        <div class="text-muted" style="font-size: 0.75rem;">
-          © {{ currentYear }} Apiarios del Valle · Todos los derechos reservados
+        <div class="text-muted" style="font-size: 0.74rem;">
+          © {{ currentYear }} Apiarios del Valle S.P.R. de R.L. · Todos los derechos reservados
         </div>
       </footer>
     </main>

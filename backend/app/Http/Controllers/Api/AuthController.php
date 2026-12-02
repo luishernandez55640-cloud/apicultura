@@ -220,20 +220,21 @@ class AuthController extends Controller
 
         $isLocalOrTesting = app()->environment(['local', 'testing']);
         $canales = [];
-        if (! empty($user->telefono)) {
-            $canales[] = [
-                'tipo' => 'whatsapp',
-                'etiqueta' => 'Enviar código por WhatsApp',
-                'destino' => $this->maskDestination((string) $user->telefono, 'whatsapp'),
-                'disponible' => $isLocalOrTesting || $this->otpDelivery->isChannelConfigured('whatsapp'),
-            ];
-        }
+        // Priorizar correo electrónico como canal principal (entrega universal sin ventana de 24h de Meta)
         if (! empty($user->email)) {
             $canales[] = [
                 'tipo' => 'gmail',
                 'etiqueta' => 'Enviar código por correo electrónico',
                 'destino' => $this->maskDestination((string) $user->email, 'gmail'),
                 'disponible' => $isLocalOrTesting || $this->otpDelivery->isChannelConfigured('gmail'),
+            ];
+        }
+        if (! empty($user->telefono)) {
+            $canales[] = [
+                'tipo' => 'whatsapp',
+                'etiqueta' => 'Enviar código por WhatsApp',
+                'destino' => $this->maskDestination((string) $user->telefono, 'whatsapp'),
+                'disponible' => $isLocalOrTesting || $this->otpDelivery->isChannelConfigured('whatsapp'),
             ];
         }
 
