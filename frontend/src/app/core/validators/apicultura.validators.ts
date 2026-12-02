@@ -10,6 +10,27 @@ export const TELEFONO_MX_PATTERN = /^\d{3}-?\d{3}-?\d{4}$/;
 export const USUARIO_PATTERN = /^[A-Za-z0-9_\-]+$/;
 export const SOLO_ENTEROS_PATTERN = /^\d+$/;
 export const PASSWORD_SEGURA_PATTERN = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
+export const PASSWORD_EMPRESARIAL_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,128}$/;
+
+export function noWhitespaceOnlyValidator(minTrimmedLength = 1): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const raw = String(control.value ?? '');
+    if (raw.length === 0) return null; // handled by Validators.required
+    const trimmed = raw.trim();
+    if (trimmed.length < minTrimmedLength) {
+      return { whitespaceOnly: true };
+    }
+    return null;
+  };
+}
+
+export function noControlCharsValidator(): ValidatorFn {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const raw = String(control.value ?? '');
+    if (!raw) return null;
+    return /[\x00-\x1F\x7F]/.test(raw) ? { invalidChars: true } : null;
+  };
+}
 
 export function noFechaFuturaValidator(): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {

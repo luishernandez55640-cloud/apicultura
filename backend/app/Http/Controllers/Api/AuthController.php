@@ -7,41 +7,115 @@ use App\Models\PasswordResetCode;
 use App\Models\User;
 use App\Services\AuditService;
 use App\Services\JwtService;
+use App\Services\OtpDeliveryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class AuthController extends Controller
 {
+    /**
+     * Valid bcrypt hash used for constant-time verification when a user does not exist
+     * (mitigates timing-based username/email enumeration on login).
+     */
+    private const DUMMY_BCRYPT_HASH = '$2y$12$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi';
+
     public function __construct(
         private readonly JwtService $jwt,
-        private readonly AuditService $audit
+        private readonly AuditService $audit,
+        private readonly OtpDeliveryService $otpDelivery
     ) {}
 
     public function login(Request $request): JsonResponse
     {
         $credentials = $request->validate([
-            'usuario' => ['required', 'string', 'max:150'],
-            'password' => ['required', 'string', 'max:128'],
+            'usuario' => ['required', 'string', 'min:3', 'max:150', 'regex:/^[^\x00-\x1F\x7F]+$/'],
+            'password' => ['required', 'string', 'min:6', 'max:128'],
+        ], [
+            'usuario.required' => 'Ingresa tu usuario o correo electrónico.',
+            'usuario.min' => 'El usuario o correo debe tener al menos 3 caracteres.',
+            'usuario.regex' => 'El usuario contiene caracteres no permitidos.',
+            'password.required' => 'Ingresa tu contraseña.',
+            'password.min' => 'La contraseña debe tener al menos 6 caracteres.',
         ]);
 
         $loginId = trim($credentials['usuario']);
-        $user = User::where('usuario', $loginId)
-            ->orWhere('email', $loginId)
+        if ($loginId === '' || mb_strlen($loginId) < 3) {
+            return response()->json([
+                'message' => 'Ingresa un usuario o correo electrónico válido.',
+            ], 422);
+        }
+
+        $safeAuditUser = $this->sanitizeForLog($loginId);
+        $loginLower = mb_strtolower($loginId);
+
+        $user = User::whereRaw('LOWER(usuario) = ?', [$loginLower])
+            ->orWhereRaw('LOWER(email) = ?', [$loginLower])
             ->first();
 
-        if (! $user || ! Hash::check($credentials['password'], $user->password)) {
+        // Verificar bloqueo progresivo a nivel de cuenta (mitiga password spraying distribuido)
+        if ($user) {
+            $lockKey = "login_locked_until:{$user->id}";
+            $lockedUntil = Cache::get($lockKey);
+            if (is_int($lockedUntil) && $lockedUntil > time()) {
+                $remainingSeconds = $lockedUntil - time();
+                $remainingMinutes = (int) ceil($remainingSeconds / 60);
+                $this->audit->log('LOGIN_BLOCKED_LOCKOUT', 'auth', $user->id, [
+                    'remaining_seconds' => $remainingSeconds,
+                ], $user, $request);
+
+                return response()->json([
+                    'message' => "Cuenta bloqueada temporalmente por múltiples intentos fallidos. Intenta nuevamente en {$remainingMinutes} minuto(s) o restablece tu contraseña.",
+                    'retry_after_seconds' => $remainingSeconds,
+                ], 423);
+            }
+        }
+
+        // Comparación en tiempo constante incluso si el usuario no existe (anti timing attack)
+        $passwordValid = $user
+            ? Hash::check($credentials['password'], $user->password)
+            : Hash::check($credentials['password'], self::DUMMY_BCRYPT_HASH) && false;
+
+        if (! $user || ! $passwordValid) {
+            $remainingAttempts = null;
+            if ($user) {
+                $maxAttempts = (int) config('otp.login_max_attempts', 5);
+                $lockMinutes = (int) config('otp.login_lockout_minutes', 15);
+                $attemptsKey = "login_attempts:{$user->id}";
+                $attempts = (int) Cache::get($attemptsKey, 0) + 1;
+                Cache::put($attemptsKey, $attempts, now()->addMinutes($lockMinutes));
+
+                if ($attempts >= $maxAttempts) {
+                    $lockUntil = time() + ($lockMinutes * 60);
+                    Cache::put("login_locked_until:{$user->id}", $lockUntil, now()->addMinutes($lockMinutes));
+                    Cache::forget($attemptsKey);
+                    $this->audit->log('LOGIN_ACCOUNT_LOCKED', 'auth', $user->id, [
+                        'failed_attempts' => $attempts,
+                        'lock_minutes' => $lockMinutes,
+                    ], $user, $request);
+
+                    return response()->json([
+                        'message' => "Credenciales incorrectas. Por seguridad, tu cuenta ha sido bloqueada durante {$lockMinutes} minutos.",
+                        'retry_after_seconds' => $lockMinutes * 60,
+                        'account_locked' => true,
+                    ], 401);
+                }
+
+                $remainingAttempts = $maxAttempts - $attempts;
+            }
+
             $this->audit->log('LOGIN_FAILED', 'auth', $user?->id, [
-                'usuario' => $credentials['usuario'],
+                'usuario' => $safeAuditUser,
             ], null, $request);
 
             return response()->json([
                 'message' => 'Credenciales incorrectas.',
+                ...($remainingAttempts !== null && $remainingAttempts <= 2
+                    ? ['warning' => "Te quedan {$remainingAttempts} intento(s) antes del bloqueo temporal de la cuenta."]
+                    : []),
             ], 401);
         }
 
@@ -52,6 +126,10 @@ class AuthController extends Controller
                 'message' => 'La cuenta se encuentra inactiva. Contacte al administrador.',
             ], 403);
         }
+
+        // Limpiar contadores de intentos fallidos tras inicio de sesión exitoso
+        Cache::forget("login_attempts:{$user->id}");
+        Cache::forget("login_locked_until:{$user->id}");
 
         $tokenData = $this->jwt->issue($user);
 
@@ -117,22 +195,15 @@ class AuthController extends Controller
 
     /**
      * POST /api/auth/lookup-account
-     * Paso 1 estilo Facebook: encuentra la cuenta y devuelve datos enmascarados + canales disponibles.
+     * Paso 1: encuentra la cuenta y devuelve datos enmascarados + canales disponibles.
      */
     public function lookupAccount(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'identificador' => ['required', 'string', 'min:3', 'max:150'],
+            'identificador' => ['required', 'string', 'min:3', 'max:150', 'regex:/^[^\x00-\x1F\x7F]+$/'],
         ]);
 
-        $id = trim($validated['identificador']);
-        $user = User::where('estado', 'Activo')
-            ->where(function ($q) use ($id) {
-                $q->where('usuario', $id)
-                    ->orWhere('email', $id)
-                    ->orWhere('telefono', $id);
-            })
-            ->first();
+        $user = $this->findActiveUserByIdentifier($validated['identificador']);
 
         if (! $user) {
             $this->audit->log('ACCOUNT_LOOKUP_NOT_FOUND', 'auth', null, null, null, $request);
@@ -142,12 +213,14 @@ class AuthController extends Controller
             ], 404);
         }
 
+        $isLocalOrTesting = app()->environment(['local', 'testing']);
         $canales = [];
         if (! empty($user->telefono)) {
             $canales[] = [
                 'tipo' => 'whatsapp',
                 'etiqueta' => 'Enviar código por WhatsApp',
                 'destino' => $this->maskDestination((string) $user->telefono, 'whatsapp'),
+                'disponible' => $isLocalOrTesting || $this->otpDelivery->isChannelConfigured('whatsapp'),
             ];
         }
         if (! empty($user->email)) {
@@ -155,6 +228,7 @@ class AuthController extends Controller
                 'tipo' => 'gmail',
                 'etiqueta' => 'Enviar código por correo electrónico',
                 'destino' => $this->maskDestination((string) $user->email, 'gmail'),
+                'disponible' => $isLocalOrTesting || $this->otpDelivery->isChannelConfigured('gmail'),
             ];
         }
 
@@ -179,23 +253,16 @@ class AuthController extends Controller
 
     /**
      * POST /api/auth/verify-reset-code
-     * Paso 3 estilo Facebook: valida el código OTP de 6 dígitos antes de pedir la nueva contraseña.
+     * Paso 3: valida el código OTP de 6 dígitos antes de pedir la nueva contraseña.
      */
     public function verifyResetCode(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'identificador' => ['required', 'string', 'min:3', 'max:150'],
+            'identificador' => ['required', 'string', 'min:3', 'max:150', 'regex:/^[^\x00-\x1F\x7F]+$/'],
             'codigo' => ['required', 'digits:6'],
         ]);
 
-        $id = trim($validated['identificador']);
-        $user = User::where('estado', 'Activo')
-            ->where(function ($q) use ($id) {
-                $q->where('usuario', $id)
-                    ->orWhere('email', $id)
-                    ->orWhere('telefono', $id);
-            })
-            ->first();
+        $user = $this->findActiveUserByIdentifier($validated['identificador']);
 
         if (! $user) {
             return response()->json(['message' => 'El código ingresado es incorrecto o ha expirado.'], 422);
@@ -209,13 +276,7 @@ class AuthController extends Controller
 
         if (! $record || ! Hash::check($validated['codigo'], $record->code_hash)) {
             if ($record) {
-                $attemptsKey = "otp_attempts:{$record->id}";
-                $attempts = (int) Cache::get($attemptsKey, 0) + 1;
-                Cache::put($attemptsKey, $attempts, now()->addMinutes(15));
-                if ($attempts >= 5) {
-                    $record->update(['used_at' => now()]);
-                    $this->audit->log('PASSWORD_RESET_LOCKED', 'auth', $user->id, ['reason' => 'max_otp_attempts'], $user, $request);
-                }
+                $this->registerFailedOtpAttempt($record, $user, $request);
             }
 
             return response()->json(['message' => 'El código ingresado es incorrecto o ha expirado.'], 422);
@@ -226,25 +287,18 @@ class AuthController extends Controller
 
     /**
      * POST /api/auth/forgot-password
-     * Generates a hashed 6-digit OTP (15 min TTL) for WhatsApp or Gmail delivery.
+     * Generates a cryptographically secure hashed 6-digit OTP (15 min TTL) and delivers it
+     * via Resend/SMTP (Email) or Meta Cloud API/Twilio (WhatsApp).
      */
     public function forgotPassword(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'identificador' => ['required', 'string', 'min:3', 'max:150'],
+            'identificador' => ['required', 'string', 'min:3', 'max:150', 'regex:/^[^\x00-\x1F\x7F]+$/'],
             'canal' => ['required', Rule::in(['whatsapp', 'gmail'])],
         ]);
 
-        $id = trim($validated['identificador']);
         $canal = $validated['canal'];
-
-        $user = User::where('estado', 'Activo')
-            ->where(function ($q) use ($id) {
-                $q->where('usuario', $id)
-                    ->orWhere('email', $id)
-                    ->orWhere('telefono', $id);
-            })
-            ->first();
+        $user = $this->findActiveUserByIdentifier($validated['identificador']);
 
         // Generic response to mitigate user enumeration (missing user or missing channel)
         $genericResponse = response()->json([
@@ -263,56 +317,79 @@ class AuthController extends Controller
             return $genericResponse;
         }
 
+        // Anti OTP-flooding / SMS pumping cooldown (omitido solo en PHPUnit testing)
+        $cooldownSeconds = (int) config('otp.resend_cooldown_seconds', 60);
+        if (! app()->environment('testing') && $cooldownSeconds > 0) {
+            $cooldownKey = "otp_cooldown:{$user->id}";
+            $cooldownUntil = Cache::get($cooldownKey);
+            if (is_int($cooldownUntil) && $cooldownUntil > time()) {
+                $wait = $cooldownUntil - time();
+
+                return response()->json([
+                    'message' => "Ya enviamos un código recientemente. Espera {$wait} segundos antes de solicitar uno nuevo.",
+                    'retry_after_seconds' => $wait,
+                ], 429);
+            }
+        }
+
         // Invalidate previous unused codes
         PasswordResetCode::where('user_id', $user->id)
             ->whereNull('used_at')
             ->update(['used_at' => now()]);
 
+        $ttlMinutes = (int) config('otp.ttl_minutes', 15);
         $code = (string) random_int(100000, 999999);
         $destino = $canal === 'gmail' ? (string) $user->email : (string) $user->telefono;
 
-        PasswordResetCode::create([
+        $resetRecord = PasswordResetCode::create([
             'user_id' => $user->id,
             'canal' => $canal,
             'destino' => $destino,
             'code_hash' => Hash::make($code),
-            'expires_at' => now()->addMinutes(15),
+            'expires_at' => now()->addMinutes($ttlMinutes),
         ]);
 
-        $whatsappUrl = null;
-        if ($canal === 'gmail') {
-            try {
-                Mail::raw(
-                    "Hola {$user->nombre},\n\nTu código de recuperación para Apiarios del Valle es: {$code}\nVence en 15 minutos.\n\nSi no solicitaste este cambio, ignora este mensaje.",
-                    function ($message) use ($destino) {
-                        $message->to($destino)->subject('Código de recuperación - Apiarios del Valle');
-                    }
-                );
-            } catch (\Throwable $e) {
-                Log::warning('SMTP Gmail no configurado en local; código registrado en log.', ['error' => $e->getMessage()]);
-            }
-        } else {
-            $digits = preg_replace('/\D+/', '', $destino);
-            if (strlen($digits) === 10) {
-                $digits = '52'.$digits; // Prefijo México
-            }
-            $texto = rawurlencode("Apiarios del Valle - Tu código de recuperación es: {$code} (válido 15 min).");
-            $whatsappUrl = "https://wa.me/{$digits}?text={$texto}";
+        $delivery = $this->otpDelivery->send($user, $canal, $destino, $code);
+
+        if (! $delivery['delivered']) {
+            // Revocar código no entregado para no dejar códigos huérfanos en la BD
+            $resetRecord->update(['used_at' => now()]);
+            $this->audit->log('PASSWORD_RESET_DELIVERY_FAILED', 'auth', $user->id, [
+                'canal' => $canal,
+                'provider' => $delivery['provider'],
+            ], $user, $request);
+
+            return response()->json([
+                'message' => $delivery['error'] ?? 'No se pudo enviar el código de verificación en este momento.',
+                'canal' => $canal,
+            ], 503);
         }
 
-        $this->audit->log('PASSWORD_RESET_REQUESTED', 'auth', $user->id, ['canal' => $canal], $user, $request);
+        if (! app()->environment('testing') && $cooldownSeconds > 0) {
+            Cache::put("otp_cooldown:{$user->id}", time() + $cooldownSeconds, now()->addSeconds($cooldownSeconds));
+        }
+
+        $this->audit->log('PASSWORD_RESET_REQUESTED', 'auth', $user->id, [
+            'canal' => $canal,
+            'provider' => $delivery['provider'],
+        ], $user, $request);
 
         $response = [
             'message' => $canal === 'gmail'
-                ? 'Se envió un código de 6 dígitos a tu correo Gmail registrado (válido por 15 minutos).'
-                : 'Se generó tu código de 6 dígitos para WhatsApp (válido por 15 minutos).',
+                ? "Se envió un código de 6 dígitos a tu correo electrónico registrado (válido por {$ttlMinutes} minutos)."
+                : "Se envió un código de 6 dígitos a tu WhatsApp registrado (válido por {$ttlMinutes} minutos).",
             'canal' => $canal,
             'destino_enmascarado' => $this->maskDestination($destino, $canal),
+            'cooldown_seconds' => $cooldownSeconds,
         ];
 
-        // Only expose local test helper when APP_ENV=local (never in production)
+        // Only expose local dev helper when APP_ENV=local (NEVER in production)
         if (app()->environment('local')) {
-            $response['whatsapp_url'] = $whatsappUrl;
+            if ($canal === 'whatsapp') {
+                $digits = $this->otpDelivery->normalizePhoneDigits($destino);
+                $texto = rawurlencode("Apiarios del Valle - Tu código de recuperación es: {$code} (válido {$ttlMinutes} min).");
+                $response['whatsapp_url'] = "https://wa.me/{$digits}?text={$texto}";
+            }
             $response['codigo_entorno_local'] = $code;
         }
 
@@ -325,19 +402,20 @@ class AuthController extends Controller
     public function resetPassword(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'identificador' => ['required', 'string', 'min:3', 'max:150'],
+            'identificador' => ['required', 'string', 'min:3', 'max:150', 'regex:/^[^\x00-\x1F\x7F]+$/'],
             'codigo' => ['required', 'digits:6'],
-            'password' => ['required', 'string', 'confirmed', Password::min(8)->letters()->numbers()],
+            'password' => [
+                'required',
+                'string',
+                'max:128',
+                'confirmed',
+                Password::min(8)->mixedCase()->numbers()->symbols(),
+            ],
+        ], [
+            'password.confirmed' => 'La confirmación de contraseña no coincide.',
         ]);
 
-        $id = trim($validated['identificador']);
-        $user = User::where('estado', 'Activo')
-            ->where(function ($q) use ($id) {
-                $q->where('usuario', $id)
-                    ->orWhere('email', $id)
-                    ->orWhere('telefono', $id);
-            })
-            ->first();
+        $user = $this->findActiveUserByIdentifier($validated['identificador']);
 
         if (! $user) {
             return response()->json(['message' => 'Código inválido o expirado.'], 422);
@@ -351,13 +429,7 @@ class AuthController extends Controller
 
         if (! $record || ! Hash::check($validated['codigo'], $record->code_hash)) {
             if ($record) {
-                $attemptsKey = "otp_attempts:{$record->id}";
-                $attempts = (int) Cache::get($attemptsKey, 0) + 1;
-                Cache::put($attemptsKey, $attempts, now()->addMinutes(15));
-                if ($attempts >= 5) {
-                    $record->update(['used_at' => now()]);
-                    $this->audit->log('PASSWORD_RESET_LOCKED', 'auth', $user->id, ['reason' => 'max_otp_attempts'], $user, $request);
-                }
+                $this->registerFailedOtpAttempt($record, $user, $request);
             }
 
             $this->audit->log('PASSWORD_RESET_FAILED', 'auth', $user->id, null, $user, $request);
@@ -365,7 +437,24 @@ class AuthController extends Controller
             return response()->json(['message' => 'El código ingresado es incorrecto o ha expirado.'], 422);
         }
 
+        // Política empresarial: impedir reutilizar la contraseña actual
+        if (Hash::check($validated['password'], $user->password)) {
+            return response()->json([
+                'message' => 'La nueva contraseña debe ser diferente a tu contraseña actual.',
+            ], 422);
+        }
+
+        // Política empresarial: la contraseña no puede contener el nombre de usuario
+        if (mb_strlen((string) $user->usuario) >= 4 && str_contains(mb_strtolower($validated['password']), mb_strtolower((string) $user->usuario))) {
+            return response()->json([
+                'message' => 'Por seguridad, la contraseña no puede contener tu nombre de usuario.',
+            ], 422);
+        }
+
         Cache::forget("otp_attempts:{$record->id}");
+        Cache::forget("login_attempts:{$user->id}");
+        Cache::forget("login_locked_until:{$user->id}");
+
         $user->update(['password' => $validated['password']]);
         $record->update(['used_at' => now()]);
 
@@ -376,13 +465,72 @@ class AuthController extends Controller
         ]);
     }
 
+    private function findActiveUserByIdentifier(string $rawIdentifier): ?User
+    {
+        $id = trim($rawIdentifier);
+        if ($id === '') {
+            return null;
+        }
+
+        $lower = mb_strtolower($id);
+        $user = User::where('estado', 'Activo')
+            ->where(function ($q) use ($id, $lower) {
+                $q->whereRaw('LOWER(usuario) = ?', [$lower])
+                    ->orWhereRaw('LOWER(email) = ?', [$lower])
+                    ->orWhere('telefono', $id);
+            })
+            ->first();
+
+        if ($user) {
+            return $user;
+        }
+
+        // Búsqueda normalizada por dígitos de teléfono (permite ingresar 4421002001 o 442-100-2001)
+        $digits = preg_replace('/\D+/', '', $id) ?? '';
+        if (strlen($digits) >= 10) {
+            $last10 = substr($digits, -10);
+
+            return User::where('estado', 'Activo')
+                ->whereNotNull('telefono')
+                ->get()
+                ->first(function (User $candidate) use ($last10) {
+                    $candDigits = preg_replace('/\D+/', '', (string) $candidate->telefono) ?? '';
+
+                    return strlen($candDigits) >= 10 && substr($candDigits, -10) === $last10;
+                });
+        }
+
+        return null;
+    }
+
+    private function registerFailedOtpAttempt(PasswordResetCode $record, User $user, Request $request): void
+    {
+        $maxAttempts = (int) config('otp.max_verify_attempts', 5);
+        $attemptsKey = "otp_attempts:{$record->id}";
+        $attempts = (int) Cache::get($attemptsKey, 0) + 1;
+        Cache::put($attemptsKey, $attempts, now()->addMinutes(15));
+
+        if ($attempts >= $maxAttempts) {
+            $record->update(['used_at' => now()]);
+            $this->audit->log('PASSWORD_RESET_LOCKED', 'auth', $user->id, ['reason' => 'max_otp_attempts'], $user, $request);
+        }
+    }
+
+    private function sanitizeForLog(string $value): string
+    {
+        $clean = preg_replace('/[\x00-\x1F\x7F]+/', ' ', $value) ?? '';
+
+        return mb_substr(trim($clean), 0, 150);
+    }
+
     private function maskDestination(string $dest, string $canal): string
     {
         if ($canal === 'gmail' && str_contains($dest, '@')) {
             [$local, $domain] = explode('@', $dest, 2);
+
             return substr($local, 0, 2).'***@'.$domain;
         }
 
-        return '***-***-'.substr(preg_replace('/\D+/', '', $dest), -4);
+        return '***-***-'.substr(preg_replace('/\D+/', '', $dest) ?? '', -4);
     }
 }

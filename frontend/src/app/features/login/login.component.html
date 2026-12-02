@@ -68,6 +68,12 @@
             <span>{{ error() }}</span>
           </div>
         }
+        @if (warning()) {
+          <div class="alert alert-warning d-flex align-items-center py-2 px-3 small" role="alert">
+            <i class="bi bi-shield-exclamation me-2 fs-6"></i>
+            <span>{{ warning() }}</span>
+          </div>
+        }
 
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
           <div class="mb-3">
@@ -137,10 +143,12 @@
           <button
             type="submit"
             class="btn btn-enterprise w-100 mt-4"
-            [disabled]="form.invalid || loading()"
+            [disabled]="form.invalid || loading() || lockoutSeconds() > 0"
           >
             @if (loading()) {
               <span class="spinner-border spinner-border-sm me-2" role="status"></span>Validando credenciales...
+            } @else if (lockoutSeconds() > 0) {
+              <i class="bi bi-hourglass-split me-2"></i>Bloqueado ({{ formatCountdown(lockoutSeconds()) }})
             } @else {
               <i class="bi bi-box-arrow-in-right me-2"></i>Acceder al Sistema
             }
@@ -225,7 +233,12 @@
                 />
                 <i class="bi fs-5" [class.bi-whatsapp]="ch.tipo === 'whatsapp'" [class.text-success]="ch.tipo === 'whatsapp'" [class.bi-envelope-fill]="ch.tipo === 'gmail'" [class.text-danger]="ch.tipo === 'gmail'"></i>
                 <div>
-                  <div class="fw-semibold small text-dark">{{ ch.etiqueta }}</div>
+                  <div class="fw-semibold small text-dark d-flex align-items-center gap-2">
+                    <span>{{ ch.etiqueta }}</span>
+                    @if (ch.disponible === false) {
+                      <span class="badge bg-secondary-subtle text-secondary border" style="font-size: 0.65rem;">Requiere configuración</span>
+                    }
+                  </div>
                   <div class="small text-muted">{{ ch.destino }}</div>
                 </div>
               </label>
@@ -273,8 +286,17 @@
             </div>
 
             <div class="d-flex justify-content-between align-items-center mb-4">
-              <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none link-amber" [disabled]="loading()" (click)="enviarCodigo()">
-                ¿No recibiste el código? Reenviar
+              <button
+                type="button"
+                class="btn btn-link btn-sm p-0 text-decoration-none link-amber"
+                [disabled]="loading() || resendCooldown() > 0"
+                (click)="enviarCodigo()"
+              >
+                @if (resendCooldown() > 0) {
+                  Reenviar código en {{ resendCooldown() }}s
+                } @else {
+                  ¿No recibiste el código? Reenviar
+                }
               </button>
               <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-muted" (click)="recoveryStep.set(2)">
                 Cambiar método
@@ -293,7 +315,7 @@
         <!-- PASO 4: ELEGIR CONTRASEÑA NUEVA -->
         @if (recoveryStep() === 4) {
           <p class="small text-muted mb-3">
-            Crea una contraseña nueva de al menos 8 caracteres que combine letras y números. Por seguridad, se cerrarán tus sesiones anteriores.
+            Crea una contraseña corporativa segura (mínimo 8 caracteres, mayúscula, minúscula, número y símbolo). Se cerrarán automáticamente tus sesiones previas.
           </p>
           <form [formGroup]="passwordForm" (ngSubmit)="confirmarNuevaContrasena()">
             <div class="mb-2">
@@ -303,7 +325,7 @@
                   [type]="showNewPassword() ? 'text' : 'password'"
                   class="form-control"
                   formControlName="password"
-                  placeholder="Mínimo 8 caracteres (letras y números)"
+                  placeholder="Ej. Apicultura2026!"
                   autocomplete="new-password"
                 />
                 <button type="button" class="btn btn-outline-secondary" (click)="toggleNewPassword()">
@@ -318,6 +340,20 @@
                   <small class="text-muted fw-semibold">{{ passwordStrength().label }}</small>
                 </div>
               }
+              <div class="d-flex flex-wrap gap-2 mt-2" style="font-size: 0.72rem;">
+                <span [class.text-success]="passwordChecks().length" [class.text-muted]="!passwordChecks().length">
+                  <i class="bi" [class.bi-check-circle-fill]="passwordChecks().length" [class.bi-circle]="!passwordChecks().length"></i> 8+ caracteres
+                </span>
+                <span [class.text-success]="passwordChecks().upper && passwordChecks().lower" [class.text-muted]="!(passwordChecks().upper && passwordChecks().lower)">
+                  <i class="bi" [class.bi-check-circle-fill]="passwordChecks().upper && passwordChecks().lower" [class.bi-circle]="!(passwordChecks().upper && passwordChecks().lower)"></i> Mayús y minús
+                </span>
+                <span [class.text-success]="passwordChecks().number" [class.text-muted]="!passwordChecks().number">
+                  <i class="bi" [class.bi-check-circle-fill]="passwordChecks().number" [class.bi-circle]="!passwordChecks().number"></i> Número
+                </span>
+                <span [class.text-success]="passwordChecks().symbol" [class.text-muted]="!passwordChecks().symbol">
+                  <i class="bi" [class.bi-check-circle-fill]="passwordChecks().symbol" [class.bi-circle]="!passwordChecks().symbol"></i> Símbolo (!&#64;#$)
+                </span>
+              </div>
             </div>
 
             <div class="mb-4">

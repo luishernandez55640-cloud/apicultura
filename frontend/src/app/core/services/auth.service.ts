@@ -8,6 +8,13 @@ import { LoginResponse, RolUsuario, Usuario } from '../models/api.models';
 const TOKEN_KEY = 'apicultura_jwt';
 const USER_KEY = 'apicultura_user';
 
+export interface RecoveryChannel {
+  tipo: 'whatsapp' | 'gmail';
+  etiqueta: string;
+  destino: string;
+  disponible?: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
@@ -17,7 +24,13 @@ export class AuthService {
   readonly currentUser$ = this.userSubject.asObservable();
 
   get token(): string | null {
-    return sessionStorage.getItem(TOKEN_KEY);
+    const raw = sessionStorage.getItem(TOKEN_KEY);
+    if (!raw) return null;
+    if (this.isTokenExpired(raw)) {
+      this.clearSession();
+      return null;
+    }
+    return raw;
   }
 
   get currentUser(): Usuario | null {
@@ -26,6 +39,21 @@ export class AuthService {
 
   get isAuthenticated(): boolean {
     return !!this.token && !!this.currentUser;
+  }
+
+  isTokenExpired(token: string): boolean {
+    try {
+      const parts = token.split('.');
+      if (parts.length !== 3) return true;
+      const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+      const payload = JSON.parse(atob(padded)) as { exp?: number };
+      if (typeof payload.exp !== 'number') return true;
+      // Margen de 5 segundos para evitar carreras justo al expirar
+      return Math.floor(Date.now() / 1000) >= payload.exp - 5;
+    } catch {
+      return true;
+    }
   }
 
   hasRole(roles: RolUsuario[]): boolean {
@@ -49,16 +77,14 @@ export class AuthService {
     cuenta: {
       iniciales: string;
       nombre: string;
-      rol: string;
-      canales: Array<{ tipo: 'whatsapp' | 'gmail'; etiqueta: string; destino: string }>;
+      canales: RecoveryChannel[];
     };
   }> {
     return this.http.post<{
       cuenta: {
         iniciales: string;
         nombre: string;
-        rol: string;
-        canales: Array<{ tipo: 'whatsapp' | 'gmail'; etiqueta: string; destino: string }>;
+        canales: RecoveryChannel[];
       };
     }>(`${environment.apiUrl}/auth/lookup-account`, { identificador });
   }
@@ -77,6 +103,7 @@ export class AuthService {
     message: string;
     canal?: string;
     destino_enmascarado?: string;
+    cooldown_seconds?: number;
     whatsapp_url?: string | null;
     codigo_entorno_local?: string;
   }> {
@@ -84,6 +111,7 @@ export class AuthService {
       message: string;
       canal?: string;
       destino_enmascarado?: string;
+      cooldown_seconds?: number;
       whatsapp_url?: string | null;
       codigo_entorno_local?: string;
     }>(`${environment.apiUrl}/auth/forgot-password`, { identificador, canal });
@@ -116,6 +144,13 @@ export class AuthService {
   }
 
   private loadStoredUser(): Usuario | null {
+    const rawToken = sessionStorage.getItem(TOKEN_KEY);
+    if (!rawToken || this.isTokenExpired(rawToken)) {
+      sessionStorage.removeItem(TOKEN_KEY);
+      sessionStorage.removeItem(USER_KEY);
+      return null;
+    }
+
     const raw = sessionStorage.getItem(USER_KEY);
     if (!raw) return null;
     try {

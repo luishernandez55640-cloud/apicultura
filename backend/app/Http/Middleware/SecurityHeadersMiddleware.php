@@ -15,6 +15,7 @@ class SecurityHeadersMiddleware
 
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('X-Frame-Options', 'DENY');
+        $response->headers->set('X-XSS-Protection', '0');
         $response->headers->set('X-Permitted-Cross-Domain-Policies', 'none');
         $response->headers->set('Cross-Origin-Resource-Policy', 'same-site');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -22,7 +23,7 @@ class SecurityHeadersMiddleware
         if ($request->is('api/*')) {
             $response->headers->set(
                 'Content-Security-Policy',
-                "default-src 'self'; frame-ancestors 'none'; base-uri 'self';"
+                "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self';"
             );
             $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
             $response->headers->set('Pragma', 'no-cache');
@@ -30,7 +31,7 @@ class SecurityHeadersMiddleware
             // Política segura compatible con Angular 22, Bootstrap 5, SweetAlert2, Chart.js y mapas Leaflet (OSM)
             $response->headers->set(
                 'Content-Security-Policy',
-                "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://*.tile.openstreetmap.org; frame-ancestors 'none'; base-uri 'self';"
+                "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://*.tile.openstreetmap.org https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://*.tile.openstreetmap.org; frame-ancestors 'none'; base-uri 'self'; form-action 'self';"
             );
         }
 
