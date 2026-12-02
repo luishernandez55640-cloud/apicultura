@@ -26,6 +26,7 @@ class UsuarioController extends Controller
                 'email',
                 'rol',
                 'estado',
+                'locked_until',
                 'aviso_privacidad_aceptado_at',
                 'created_at',
             ]),
@@ -62,9 +63,10 @@ class UsuarioController extends Controller
             'nombre' => ['sometimes', 'string', 'min:3', 'max:150', 'regex:/^[\p{L}\s.\-]+$/u'],
             'telefono' => ['sometimes', 'string', 'regex:/^\d{3}-?\d{3}-?\d{4}$/'],
             'email' => ['sometimes', 'required', 'email:rfc', 'max:150', Rule::unique('users', 'email')->ignore($id)],
-            'password' => ['nullable', 'string', Password::min(8)->letters()->numbers()],
+            'password' => ['nullable', 'string', 'max:128', Password::min(8)->mixedCase()->numbers()],
             'rol' => ['sometimes', Rule::in(User::ROLES)],
             'estado' => ['sometimes', Rule::in(['Activo', 'Inactivo'])],
+            'desbloquear' => ['sometimes', 'boolean'],
         ]);
 
         if ($request->user()->id === $user->id && ($validated['estado'] ?? $user->estado) === 'Inactivo') {
@@ -79,8 +81,16 @@ class UsuarioController extends Controller
             ], 422);
         }
 
+        $shouldUnlock = ! empty($validated['desbloquear']) || ! empty($validated['password']);
+        unset($validated['desbloquear']);
+
         if (empty($validated['password'])) {
             unset($validated['password']);
+        }
+
+        if ($shouldUnlock) {
+            $validated['failed_login_attempts'] = 0;
+            $validated['locked_until'] = null;
         }
 
         $user->update($validated);

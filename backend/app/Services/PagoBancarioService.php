@@ -103,7 +103,7 @@ class PagoBancarioService
         if ($token === '') {
             throw ValidationException::withMessages([
                 'mercadopago' => [
-                    'Pasarela Mercado Pago no configurada aún. Agrega MERCADOPAGO_ACCESS_TOKEN en backend/.env (usa TEST-... para pruebas o APP_USR-... para cobros reales).',
+                    'La pasarela de pagos en línea aún no está configurada. Contacta al administrador del sistema.',
                 ],
             ]);
         }

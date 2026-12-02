@@ -21,7 +21,7 @@ class StoreUsuarioRequest extends FormRequest
             'telefono' => ['required', 'string', 'regex:/^\d{3}-?\d{3}-?\d{4}$/'],
             'usuario' => ['required', 'string', 'alpha_dash', 'min:3', 'max:60', 'unique:users,usuario'],
             'email' => ['required', 'email:rfc', 'max:150', 'unique:users,email'],
-            'password' => ['required', 'string', Password::min(8)->letters()->numbers()],
+            'password' => ['required', 'string', 'max:128', Password::min(8)->mixedCase()->numbers()],
             'rol' => ['required', Rule::in(User::ROLES)],
             'estado' => ['sometimes', Rule::in(['Activo', 'Inactivo'])],
         ];

@@ -37,7 +37,7 @@ class ReporteController extends Controller
     private function safeCell(?string $value): string
     {
         $text = (string) ($value ?? '');
-        if ($text !== '' && preg_match('/^[=+\-@\t\r]/', $text) === 1) {
+        if ($text !== '' && preg_match('/^\s*[=+\-@\t\r]/', $text) === 1) {
             return "'".$text;
         }
 
@@ -489,8 +489,8 @@ class ReporteController extends Controller
             $kg = (float) $cQ->sum('cantidad_kg');
             $gastos = (float) $gQ->sum('monto');
 
-            $sheet->setCellValue("A{$row}", $a->nombre);
-            $sheet->setCellValue("B{$row}", $a->tipo_acceso ?? 'Camioneta 4x2');
+            $sheet->setCellValue("A{$row}", $this->safeCell($a->nombre));
+            $sheet->setCellValue("B{$row}", $this->safeCell($a->tipo_acceso ?? 'Camioneta 4x2'));
             $sheet->setCellValue("C{$row}", round($kg, 2));
             $sheet->setCellValue("D{$row}", round($gastos, 2));
             $sheet->setCellValue("E{$row}", $kg > 0 ? round($gastos / $kg, 2) : 0);
@@ -578,14 +578,14 @@ class ReporteController extends Controller
 
         $rIdx = 4;
         foreach ($rows as $r) {
-            $sheet->setCellValue("A{$rIdx}", $r->colmena?->apiario?->nombre ?? '');
-            $sheet->setCellValue("B{$rIdx}", $r->colmena?->numero_colmena ?? '');
-            $sheet->setCellValue("C{$rIdx}", $r->genetica);
+            $sheet->setCellValue("A{$rIdx}", $this->safeCell($r->colmena?->apiario?->nombre ?? ''));
+            $sheet->setCellValue("B{$rIdx}", $this->safeCell($r->colmena?->numero_colmena ?? ''));
+            $sheet->setCellValue("C{$rIdx}", $this->safeCell($r->genetica));
             $sheet->setCellValue("D{$rIdx}", $r->anio_nacimiento);
-            $sheet->setCellValue("E{$rIdx}", $r->color_marca);
-            $sheet->setCellValue("F{$rIdx}", $r->origen);
+            $sheet->setCellValue("E{$rIdx}", $this->safeCell($r->color_marca));
+            $sheet->setCellValue("F{$rIdx}", $this->safeCell($r->origen));
             $sheet->setCellValue("G{$rIdx}", $r->fecha_introduccion?->format('Y-m-d'));
-            $sheet->setCellValue("H{$rIdx}", $r->estado);
+            $sheet->setCellValue("H{$rIdx}", $this->safeCell($r->estado));
             $rIdx++;
         }
 

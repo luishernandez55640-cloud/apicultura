@@ -118,7 +118,8 @@ class ImportarExcelController extends Controller
             return response()->json(['message' => 'No se pudo leer el archivo Excel/CSV. Verifica que no esté dañado.'], 422);
         }
 
-        $rows = $spreadsheet->getActiveSheet()->toArray(null, true, true, false);
+        // Seguridad: desactivar cálculo de fórmulas en servidor (evita DoS por fórmulas y CWE-1236)
+        $rows = $spreadsheet->getActiveSheet()->toArray(null, false, false, false);
         if (count($rows) < 2) {
             return response()->json(['message' => 'El archivo está vacío o no contiene filas de datos debajo del encabezado.'], 422);
         }
