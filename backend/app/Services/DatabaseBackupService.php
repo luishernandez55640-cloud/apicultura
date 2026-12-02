@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
@@ -61,15 +62,17 @@ class DatabaseBackupService
      */
     public function ensureWeeklyBackupIfDue(): ?array
     {
-        $existing = $this->listBackups();
-        if (! empty($existing)) {
-            $latestDate = Carbon::parse($existing[0]['fecha_iso']);
-            if ($latestDate->greaterThan(now()->subDays(7))) {
-                return null;
+        return Cache::lock('db_weekly_backup_lock', 30)->get(function () {
+            $existing = $this->listBackups();
+            if (! empty($existing)) {
+                $latestDate = Carbon::parse($existing[0]['fecha_iso']);
+                if ($latestDate->greaterThan(now()->subDays(7))) {
+                    return null;
+                }
             }
-        }
 
-        return $this->createBackup('auto');
+            return $this->createBackup('auto');
+        });
     }
 
     /**

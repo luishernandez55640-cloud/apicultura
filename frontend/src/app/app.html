@@ -10,7 +10,7 @@
         </div>
       </a>
 
-      <div class="flex-grow-1 overflow-auto pb-4">
+      <div class="sidebar-scroll">
         <div class="sidebar-section-label">General</div>
         <a class="sidebar-link" routerLink="/dashboard" routerLinkActive="active">
           <i class="bi bi-speedometer2"></i> Dashboard Ejecutivo
@@ -76,6 +76,11 @@
             <i class="bi bi-file-earmark-bar-graph-fill"></i> Reportes y Auditoría
           </a>
         }
+      </div>
+
+      <div class="sidebar-footer">
+        <i class="bi bi-shield-lock-fill text-warning me-1"></i>
+        <span>Sesión cifrada · TLS</span>
       </div>
     </aside>
 
@@ -170,7 +175,7 @@
     </div>
   </div>
 } @else {
-  <main class="container py-4">
+  <div class="public-shell">
     <router-outlet></router-outlet>
-  </main>
+  </div>
 }

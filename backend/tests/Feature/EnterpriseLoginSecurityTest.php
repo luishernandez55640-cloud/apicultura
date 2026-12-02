@@ -119,4 +119,50 @@ class EnterpriseLoginSecurityTest extends TestCase
             'password_confirmation' => 'Roberto_mx2026!',
         ])->assertStatus(422);
     }
+
+    public function test_respaldos_bd_son_solo_admin_y_bloquean_path_traversal(): void
+    {
+        $admin = User::create([
+            'nombre' => 'Admin Backup',
+            'usuario' => 'admin_bkp',
+            'email' => 'admin.bkp@apiarios.mx',
+            'telefono' => '442-111-2233',
+            'password' => 'AdminBkp2026!',
+            'rol' => 'Administrador',
+            'estado' => 'Activo',
+        ]);
+        $vendedor = User::create([
+            'nombre' => 'Vendedor Backup',
+            'usuario' => 'vend_bkp',
+            'email' => 'vend.bkp@apiarios.mx',
+            'telefono' => '442-111-2244',
+            'password' => 'VendBkp2026!',
+            'rol' => 'Vendedor',
+            'estado' => 'Activo',
+        ]);
+
+        $jwt = app(\App\Services\JwtService::class);
+        $adminHeaders = ['Authorization' => 'Bearer '.$jwt->issue($admin)['token']];
+        $vendHeaders = ['Authorization' => 'Bearer '.$jwt->issue($vendedor)['token']];
+
+        // Vendedor NO puede listar ni generar respaldos -> 403
+        $this->getJson('/api/auditoria/respaldos', $vendHeaders)->assertStatus(403);
+        $this->postJson('/api/auditoria/respaldos', [], $vendHeaders)->assertStatus(403);
+
+        // Path Traversal rechazado -> 404
+        $this->getJson('/api/auditoria/respaldos/..%2F..%2F.env', $adminHeaders)->assertStatus(404);
+        $this->getJson('/api/auditoria/respaldos/malicioso.sql', $adminHeaders)->assertStatus(404);
+
+        // Admin puede generar, descargar y eliminar respaldo válido
+        $created = $this->postJson('/api/auditoria/respaldos', [], $adminHeaders)
+            ->assertStatus(201)
+            ->assertJsonStructure(['message', 'data' => ['archivo', 'tamano_kb', 'sha256']]);
+
+        $archivo = (string) $created->json('data.archivo');
+        $this->get("/api/auditoria/respaldos/{$archivo}", $adminHeaders)
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/sql; charset=UTF-8');
+
+        $this->deleteJson("/api/auditoria/respaldos/{$archivo}", [], $adminHeaders)->assertOk();
+    }
 }

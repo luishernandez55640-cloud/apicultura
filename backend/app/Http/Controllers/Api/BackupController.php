@@ -66,6 +66,8 @@ class BackupController extends Controller
 
         return response()->download($path, basename($path), [
             'Content-Type' => 'application/sql; charset=UTF-8',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, private',
+            'Pragma' => 'no-cache',
         ]);
     }
 
