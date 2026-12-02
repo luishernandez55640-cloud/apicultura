@@ -40,15 +40,38 @@
             </select>
           </div>
           <div class="mb-2">
-            <label class="form-label fw-semibold">Enfermedad / Plaga *</label>
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label fw-semibold mb-0">Enfermedad / Plaga *</label>
+              <button
+                type="button"
+                class="btn btn-link btn-sm p-0 text-decoration-none"
+                (click)="mostrarNuevaEnfermedad.set(!mostrarNuevaEnfermedad())"
+              >
+                <i class="bi" [class.bi-plus-circle]="!mostrarNuevaEnfermedad()" [class.bi-x-circle]="mostrarNuevaEnfermedad()"></i>
+                {{ mostrarNuevaEnfermedad() ? ' Cerrar' : ' + Nueva enfermedad/plaga' }}
+              </button>
+            </div>
             <select class="form-select" formControlName="enfermedad">
-              <option value="Varroa">Varroa</option>
-              <option value="Pequeño Escarabajo (PEC)">Pequeño Escarabajo (PEC - Aethina tumida)</option>
-              <option value="Polilla de la cera">Polilla de la cera</option>
-              <option value="Loque americana">Loque americana</option>
-              <option value="Loque europea">Loque europea</option>
-              <option value="Nosemosis">Nosemosis</option>
+              @for (enf of enfermedades(); track enf) {
+                <option [value]="enf">{{ enf }}</option>
+              }
             </select>
+            @if (mostrarNuevaEnfermedad()) {
+              <div class="input-group input-group-sm mt-2">
+                <input
+                  type="text"
+                  class="form-control"
+                  [(ngModel)]="nuevaEnfermedad"
+                  [ngModelOptions]="{ standalone: true }"
+                  maxlength="100"
+                  placeholder="Ej. Cría yesificada, Acarapisosis..."
+                  (keyup.enter)="agregarEnfermedad()"
+                />
+                <button class="btn btn-outline-danger" type="button" (click)="agregarEnfermedad()">
+                  <i class="bi bi-check-lg me-1"></i>Agregar
+                </button>
+              </div>
+            }
           </div>
           <div class="mb-2">
             <div class="d-flex justify-content-between align-items-center">

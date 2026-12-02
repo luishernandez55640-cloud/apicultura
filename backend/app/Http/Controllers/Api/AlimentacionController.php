@@ -40,15 +40,19 @@ class AlimentacionController extends Controller
                 Rule::exists('colmenas', 'id')->where('id_apiario', $request->input('id_apiario')),
             ],
             'fecha' => ['required', 'date', 'before_or_equal:today'],
-            'tipo' => ['required', Rule::in(['Jarabe', 'Torta proteica'])],
+            'tipo' => ['required', 'string', 'min:2', 'max:100', 'regex:/^[\p{L}\p{N}\s.\-\/()]+$/u'],
             'cantidad' => ['required', 'numeric', 'gt:0'],
             'unidad' => ['sometimes', 'string', 'max:30'],
             'observaciones' => ['nullable', 'string', 'max:1000'],
         ]);
 
+        $tipoLimpio = trim($validated['tipo']);
+        $unidadDefault = str_contains(mb_strtolower($tipoLimpio), 'jarabe') ? 'Litros' : 'Kg';
+
         $registro = Alimentacion::create([
             ...$validated,
-            'unidad' => $validated['unidad'] ?? ($validated['tipo'] === 'Jarabe' ? 'Litros' : 'Kg'),
+            'tipo' => $tipoLimpio,
+            'unidad' => $validated['unidad'] ?? $unidadDefault,
             'user_id' => $request->user()->id,
         ]);
 
@@ -72,15 +76,19 @@ class AlimentacionController extends Controller
                 Rule::exists('colmenas', 'id')->where('id_apiario', $request->input('id_apiario')),
             ],
             'fecha' => ['required', 'date', 'before_or_equal:today'],
-            'tipo' => ['required', Rule::in(['Jarabe', 'Torta proteica'])],
+            'tipo' => ['required', 'string', 'min:2', 'max:100', 'regex:/^[\p{L}\p{N}\s.\-\/()]+$/u'],
             'cantidad' => ['required', 'numeric', 'gt:0'],
             'unidad' => ['sometimes', 'string', 'max:30'],
             'observaciones' => ['nullable', 'string', 'max:1000'],
         ]);
 
+        $tipoLimpio = trim($validated['tipo']);
+        $unidadDefault = str_contains(mb_strtolower($tipoLimpio), 'jarabe') ? 'Litros' : 'Kg';
+
         $registro->update([
             ...$validated,
-            'unidad' => $validated['unidad'] ?? ($validated['tipo'] === 'Jarabe' ? 'Litros' : 'Kg'),
+            'tipo' => $tipoLimpio,
+            'unidad' => $validated['unidad'] ?? $unidadDefault,
         ]);
 
         $this->audit->log('UPDATE', 'alimentaciones', $registro->id, ['tipo' => $registro->tipo, 'cantidad' => $registro->cantidad]);

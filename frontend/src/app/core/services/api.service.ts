@@ -281,6 +281,67 @@ export class ApiService {
     }>(`${this.base}/auditoria/logs`, { params });
   }
 
+  // Respaldos semanales automáticos y manuales de la Base de Datos (Admin ONLY)
+  getRespaldos(): Observable<{
+    frecuencia: string;
+    retencion_maxima: number;
+    auto_generado_ahora: boolean;
+    ultimo_respaldo: string | null;
+    proximo_respaldo_automatico: string;
+    data: Array<{
+      archivo: string;
+      tipo: string;
+      tipo_clave: 'auto' | 'manual';
+      fecha: string;
+      tamano_kb: number;
+      sha256: string;
+    }>;
+  }> {
+    return this.http.get<{
+      frecuencia: string;
+      retencion_maxima: number;
+      auto_generado_ahora: boolean;
+      ultimo_respaldo: string | null;
+      proximo_respaldo_automatico: string;
+      data: Array<{
+        archivo: string;
+        tipo: string;
+        tipo_clave: 'auto' | 'manual';
+        fecha: string;
+        tamano_kb: number;
+        sha256: string;
+      }>;
+    }>(`${this.base}/auditoria/respaldos`);
+  }
+
+  crearRespaldo(): Observable<{ message: string; data: Record<string, unknown> }> {
+    return this.http.post<{ message: string; data: Record<string, unknown> }>(`${this.base}/auditoria/respaldos`, {});
+  }
+
+  descargarRespaldo(archivo: string): Observable<void> {
+    return new Observable<void>((observer) => {
+      this.http
+        .get(`${this.base}/auditoria/respaldos/${encodeURIComponent(archivo)}`, { responseType: 'blob' })
+        .subscribe({
+          next: (blob) => {
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = archivo;
+            a.click();
+            window.URL.revokeObjectURL(url);
+            observer.next();
+            observer.complete();
+          },
+          error: (err) => observer.error(err),
+        });
+    });
+  }
+
+  eliminarRespaldo(archivo: string): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>(`${this.base}/auditoria/respaldos/${encodeURIComponent(archivo)}`);
+  }
+
   // Exportación segura FPDF / PhpSpreadsheet (con JWT interceptor y filtros opcionales)
   descargarReporte(endpoint: string, filename: string, query?: Record<string, string>): Observable<void> {
     let params = new HttpParams();

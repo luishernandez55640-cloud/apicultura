@@ -167,6 +167,104 @@
   </div>
 </div>
 
+<!-- Tarjeta de Respaldos Automáticos Semanales de la Base de Datos -->
+<div class="card mb-4 border-success border-opacity-25">
+  <div class="card-header-formal d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <span><i class="bi bi-database-fill-check text-success me-2"></i>Respaldos de Base de Datos (.sql) — Automático Semanal</span>
+    <span class="badge bg-success-subtle text-success border border-success-subtle">
+      <i class="bi bi-clock-history me-1"></i>{{ frecuenciaRespaldo() }}
+    </span>
+  </div>
+  <div class="p-3">
+    <div class="row g-2 align-items-center mb-3">
+      <div class="col-12 col-md-4">
+        <div class="p-2 bg-light rounded border small">
+          <div class="text-muted">Último respaldo</div>
+          <div class="fw-semibold text-dark">{{ ultimoRespaldo() || 'Pendiente' }}</div>
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="p-2 bg-light rounded border small">
+          <div class="text-muted">Próximo automático semanal</div>
+          <div class="fw-semibold text-success">{{ proximoRespaldo() || 'En 7 días' }}</div>
+        </div>
+      </div>
+      <div class="col-12 col-md-4 d-grid">
+        <button
+          class="btn btn-success"
+          type="button"
+          [disabled]="generandoRespaldo()"
+          (click)="generarRespaldoManual()"
+        >
+          @if (generandoRespaldo()) {
+            <span class="spinner-border spinner-border-sm me-2"></span>Generando respaldo...
+          } @else {
+            <i class="bi bi-cloud-arrow-down-fill me-2"></i>Generar respaldo ahora (.sql)
+          }
+        </button>
+      </div>
+    </div>
+
+    @if (respaldos().length > 0) {
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Archivo de Respaldo</th>
+              <th>Tipo</th>
+              <th>Fecha</th>
+              <th>Tamaño</th>
+              <th>Firma SHA-256</th>
+              <th class="text-end">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (b of respaldos(); track b.archivo) {
+              <tr>
+                <td class="small fw-semibold"><i class="bi bi-file-earmark-code text-primary me-1"></i>{{ b.archivo }}</td>
+                <td>
+                  <span
+                    class="badge"
+                    [class.bg-success]="b.tipo_clave === 'auto'"
+                    [class.bg-primary]="b.tipo_clave === 'manual'"
+                  >
+                    {{ b.tipo }}
+                  </span>
+                </td>
+                <td class="small text-nowrap">{{ b.fecha }}</td>
+                <td class="small">{{ b.tamano_kb }} KB</td>
+                <td class="small"><code>{{ b.sha256 }}</code></td>
+                <td class="text-end text-nowrap">
+                  <button
+                    class="btn btn-sm btn-outline-success me-1"
+                    type="button"
+                    (click)="descargarRespaldo(b.archivo)"
+                    title="Descargar archivo .sql"
+                  >
+                    <i class="bi bi-download me-1"></i>Descargar
+                  </button>
+                  <button
+                    class="btn btn-sm btn-outline-danger"
+                    type="button"
+                    (click)="eliminarRespaldo(b.archivo)"
+                    title="Eliminar respaldo"
+                  >
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="text-muted small text-center py-2">
+        Aún no hay respaldos almacenados. Haz clic en <strong>Generar respaldo ahora (.sql)</strong>.
+      </div>
+    }
+  </div>
+</div>
+
 <!-- Tabla DataTables de Auditoría -->
 <div class="card">
   <div class="card-header-formal d-flex justify-content-between align-items-center flex-wrap gap-2">
@@ -184,6 +282,9 @@
       <option value="EXPORT_EXCEL">EXPORT_EXCEL</option>
       <option value="CANCEL_VENTA">CANCEL_VENTA</option>
       <option value="PASSWORD_RESET_REQUESTED">PASSWORD_RESET_REQUESTED</option>
+      <option value="BACKUP_AUTO_CREATED">BACKUP_AUTO_CREATED</option>
+      <option value="BACKUP_CREATED">BACKUP_CREATED</option>
+      <option value="BACKUP_DOWNLOADED">BACKUP_DOWNLOADED</option>
       <option value="ARCO_REQUEST">ARCO_REQUEST</option>
     </select>
   </div>

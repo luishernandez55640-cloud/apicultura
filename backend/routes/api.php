@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AlimentacionController;
 use App\Http\Controllers\Api\ApiarioController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BackupController;
 use App\Http\Controllers\Api\CatalogoInsumoController;
 use App\Http\Controllers\Api\ClienteController;
 use App\Http\Controllers\Api\ColmenaController;
@@ -177,6 +178,12 @@ Route::middleware(['jwt.auth', 'throttle:api'])->group(function () {
         Route::get('/privacidad/arco', [PrivacidadArcoController::class, 'listarSolicitudesArco']);
         Route::put('/privacidad/arco/{id}', [PrivacidadArcoController::class, 'atenderSolicitudArco']);
         Route::get('/auditoria/logs', [PrivacidadArcoController::class, 'auditLogs']);
+
+        // Respaldos semanales automáticos y manuales de la Base de Datos (Admin ONLY)
+        Route::get('/auditoria/respaldos', [BackupController::class, 'index']);
+        Route::post('/auditoria/respaldos', [BackupController::class, 'store'])->middleware('throttle:reports');
+        Route::get('/auditoria/respaldos/{archivo}', [BackupController::class, 'download'])->middleware('throttle:reports');
+        Route::delete('/auditoria/respaldos/{archivo}', [BackupController::class, 'destroy']);
 
         Route::middleware('throttle:reports')->group(function () {
             Route::get('/reportes/pdf/proveedores', [ReporteController::class, 'pdfProveedores']);

@@ -25,28 +25,64 @@
               @for (c of colmenasFiltradas(); track c.id) { <option [ngValue]="c.id">{{ c.numero_colmena }}</option> }
             </select>
           </div>
-          <div class="row g-2 mb-2">
-            <div class="col-6">
-              <label class="form-label fw-semibold">Fecha *</label>
-              <input type="date" class="form-control" formControlName="fecha" />
-              @if (form.get('fecha')?.hasError('fechaFutura')) {
-                <small class="text-danger">No puede ser futura.</small>
+          <div class="mb-2">
+            <label class="form-label fw-semibold">Fecha *</label>
+            <input type="date" class="form-control" formControlName="fecha" />
+            @if (form.get('fecha')?.hasError('fechaFutura')) {
+              <small class="text-danger">No puede ser futura.</small>
+            }
+          </div>
+          <div class="mb-2">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label fw-semibold mb-0">Tipo de alimento *</label>
+              <button
+                type="button"
+                class="btn btn-link btn-sm p-0 text-decoration-none"
+                (click)="mostrarNuevoTipo.set(!mostrarNuevoTipo())"
+              >
+                <i class="bi" [class.bi-plus-circle]="!mostrarNuevoTipo()" [class.bi-x-circle]="mostrarNuevoTipo()"></i>
+                {{ mostrarNuevoTipo() ? ' Cerrar' : ' + Nuevo alimento' }}
+              </button>
+            </div>
+            <select class="form-select" formControlName="tipo" (change)="onTipoChange()">
+              @for (tipo of tiposAlimento(); track tipo) {
+                <option [value]="tipo">{{ tipo }}</option>
+              }
+            </select>
+            @if (mostrarNuevoTipo()) {
+              <div class="input-group input-group-sm mt-2">
+                <input
+                  type="text"
+                  class="form-control"
+                  [(ngModel)]="nuevoTipoAlimento"
+                  [ngModelOptions]="{ standalone: true }"
+                  maxlength="100"
+                  placeholder="Ej. Jarabe 2:1, Polen en pasta..."
+                  (keyup.enter)="agregarTipoAlimento()"
+                />
+                <button class="btn btn-outline-warning text-dark" type="button" (click)="agregarTipoAlimento()">
+                  <i class="bi bi-check-lg me-1"></i>Agregar
+                </button>
+              </div>
+            }
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-7">
+              <label class="form-label fw-semibold">Cantidad *</label>
+              <input type="number" class="form-control" formControlName="cantidad" min="0.1" step="0.1" />
+              @if (form.get('cantidad')?.touched && form.get('cantidad')?.invalid) {
+                <small class="text-danger">Debe ser mayor a 0.</small>
               }
             </div>
-            <div class="col-6">
-              <label class="form-label fw-semibold">Tipo *</label>
-              <select class="form-select" formControlName="tipo">
-                <option value="Jarabe">Jarabe</option>
-                <option value="Torta proteica">Torta proteica</option>
+            <div class="col-5">
+              <label class="form-label fw-semibold">Unidad *</label>
+              <select class="form-select" formControlName="unidad">
+                <option value="Litros">Litros</option>
+                <option value="Kg">Kg</option>
+                <option value="Gramos">Gramos</option>
+                <option value="ml">ml</option>
               </select>
             </div>
-          </div>
-          <div class="mb-3">
-            <label class="form-label fw-semibold">Cantidad ({{ form.get('tipo')?.value === 'Jarabe' ? 'Litros' : 'Kg' }}) *</label>
-            <input type="number" class="form-control" formControlName="cantidad" min="0.1" step="0.1" />
-            @if (form.get('cantidad')?.touched && form.get('cantidad')?.invalid) {
-              <small class="text-danger">Debe ser mayor a 0.</small>
-            }
           </div>
           <div class="d-flex gap-2">
             <button class="btn btn-warning btn-field flex-grow-1 text-dark" type="submit" [disabled]="form.invalid">

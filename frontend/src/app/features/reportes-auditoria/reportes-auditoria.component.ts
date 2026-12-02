@@ -10,6 +10,15 @@ import {
   ModuloImportacion,
 } from '../../shared/components/excel-import-button.component';
 
+interface RespaldoItem {
+  archivo: string;
+  tipo: string;
+  tipo_clave: 'auto' | 'manual';
+  fecha: string;
+  tamano_kb: number;
+  sha256: string;
+}
+
 @Component({
   selector: 'app-reportes-auditoria',
   standalone: true,
@@ -29,8 +38,16 @@ export class ReportesAuditoriaComponent implements OnInit {
   logs = signal<Array<Record<string, unknown>>>([]);
   resumen = signal({ total: 0, login_failed: 0, access_denied: 0, exports: 0 });
 
+  // Respaldos semanales automáticos y manuales
+  respaldos = signal<RespaldoItem[]>([]);
+  frecuenciaRespaldo = signal('Automático cada semana (cada 7 días)');
+  ultimoRespaldo = signal<string | null>(null);
+  proximoRespaldo = signal<string>('');
+  generandoRespaldo = signal(false);
+
   ngOnInit(): void {
     this.cargarLogs();
+    this.cargarRespaldos();
   }
 
   cargarLogs(): void {
@@ -42,6 +59,60 @@ export class ReportesAuditoriaComponent implements OnInit {
           this.resumen.set(res.resumen);
         }
       });
+  }
+
+  cargarRespaldos(): void {
+    this.api.getRespaldos().subscribe({
+      next: (res) => {
+        this.respaldos.set(res.data);
+        this.frecuenciaRespaldo.set(res.frecuencia);
+        this.ultimoRespaldo.set(res.ultimo_respaldo);
+        this.proximoRespaldo.set(res.proximo_respaldo_automatico);
+        if (res.auto_generado_ahora) {
+          this.cargarLogs();
+        }
+      },
+      error: () => undefined,
+    });
+  }
+
+  generarRespaldoManual(): void {
+    if (this.generandoRespaldo()) return;
+    this.generandoRespaldo.set(true);
+    this.api.crearRespaldo().subscribe({
+      next: (res) => {
+        this.generandoRespaldo.set(false);
+        this.alert.success('Respaldo generado', res.message);
+        this.cargarRespaldos();
+        this.cargarLogs();
+      },
+      error: (err) => {
+        this.generandoRespaldo.set(false);
+        this.alert.error('Error al generar respaldo', err.error?.message);
+      },
+    });
+  }
+
+  descargarRespaldo(archivo: string): void {
+    this.api.descargarRespaldo(archivo).subscribe({
+      next: () => {
+        this.alert.success('Respaldo descargado', archivo);
+        this.cargarLogs();
+      },
+      error: () => this.alert.error('Error al descargar respaldo'),
+    });
+  }
+
+  async eliminarRespaldo(archivo: string): Promise<void> {
+    if (!(await this.alert.confirmDelete(`el respaldo ${archivo}`))) return;
+    this.api.eliminarRespaldo(archivo).subscribe({
+      next: (res) => {
+        this.alert.success(res.message);
+        this.cargarRespaldos();
+        this.cargarLogs();
+      },
+      error: (err) => this.alert.error('Error al eliminar respaldo', err.error?.message),
+    });
   }
 
   limpiarFechas(): void {

@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { AlertService } from '../../core/services/alert.service';
@@ -10,10 +10,19 @@ import { fechaRetiroMayorIgualValidator, noFechaFuturaValidator } from '../../co
 import { DataTableDirective } from '../../shared/directives/data-table.directive';
 import { DtReloadDirective } from '../../shared/directives/dt-reload.directive';
 
+const ENFERMEDADES_BASE = [
+  'Varroa',
+  'Pequeño Escarabajo (PEC)',
+  'Polilla de la cera',
+  'Loque americana',
+  'Loque europea',
+  'Nosemosis',
+];
+
 @Component({
   selector: 'app-sanidad',
   standalone: true,
-  imports: [CommonModule, RouterLink, ReactiveFormsModule, DataTableDirective, DtReloadDirective],
+  imports: [CommonModule, RouterLink, FormsModule, ReactiveFormsModule, DataTableDirective, DtReloadDirective],
   templateUrl: './sanidad.component.html',
   styleUrl: './sanidad.component.scss',
 })
@@ -28,6 +37,9 @@ export class SanidadComponent implements OnInit {
   medicamentoSeleccionado = signal<Medicamento | null>(null);
   tratamientos = signal<Tratamiento[]>([]);
   alertas = signal<AlertaSanitaria[]>([]);
+  enfermedades = signal<string[]>([...ENFERMEDADES_BASE]);
+  mostrarNuevaEnfermedad = signal(false);
+  nuevaEnfermedad = '';
   editingId = signal<number | null>(null);
   hoy = new Date().toISOString().slice(0, 10);
 
@@ -50,8 +62,33 @@ export class SanidadComponent implements OnInit {
   cargar(): void {
     this.api.getColmenas().subscribe((res) => this.colmenas.set(res.data));
     this.api.getMedicamentos().subscribe((res) => this.medicamentos.set(res.data));
-    this.api.getTratamientos().subscribe((res) => this.tratamientos.set([...res.data]));
+    this.api.getTratamientos().subscribe((res) => {
+      this.tratamientos.set([...res.data]);
+      const existentes = new Set(this.enfermedades());
+      res.data.forEach((t) => {
+        if (t.enfermedad && !existentes.has(t.enfermedad)) {
+          existentes.add(t.enfermedad);
+        }
+      });
+      this.enfermedades.set(Array.from(existentes));
+    });
     this.api.getAlertasSanitarias().subscribe((res) => this.alertas.set(res.data));
+  }
+
+  agregarEnfermedad(): void {
+    const valor = this.nuevaEnfermedad.trim();
+    if (valor.length < 2 || valor.length > 100) {
+      this.alert.error('Nombre inválido', 'Escribe entre 2 y 100 caracteres para la enfermedad o plaga.');
+      return;
+    }
+    const existente = this.enfermedades().find((e) => e.toLowerCase() === valor.toLowerCase());
+    if (!existente) {
+      this.enfermedades.update((lista) => [...lista, valor]);
+    }
+    this.form.patchValue({ enfermedad: existente ?? valor });
+    this.nuevaEnfermedad = '';
+    this.mostrarNuevaEnfermedad.set(false);
+    this.alert.success('Enfermedad / plaga lista', `Se seleccionó "${existente ?? valor}".`);
   }
 
   onMedicamentoChange(): void {

@@ -200,7 +200,7 @@ export interface Alimentacion {
   id_apiario: number;
   id_colmena?: number | null;
   fecha: string;
-  tipo: 'Jarabe' | 'Torta proteica';
+  tipo: string;
   cantidad: number;
   unidad: string;
   observaciones?: string;
