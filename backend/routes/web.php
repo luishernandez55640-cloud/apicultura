@@ -5,6 +5,5 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', SpaController::class);
 
-// Fallback SPA para rutas de Angular en producción (excluye /api, /up y /storage)
-Route::get('/{any}', SpaController::class)
-    ->where('any', '^(?!api(?:/|$)|up(?:/|$)|storage(?:/|$)).*');
+// Fallback oficial SPA para todas las rutas de Angular (/login, /dashboard, /apiarios, etc.)
+Route::fallback(SpaController::class);
